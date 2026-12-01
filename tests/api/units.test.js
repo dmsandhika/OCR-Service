@@ -102,3 +102,45 @@ describe("configuration", () => {
     assert.deepEqual(config.corsOrigin, ["https://a.example", "https://b.example"]);
   });
 });
+
+describe("signed cookies", () => {
+  it("round-trips a payload and rejects tampering, other secrets and expired tokens", async () => {
+    const { createSigner, parseCookies, serializeCookie } = await import("../../src/services/session.js");
+    const signer = createSigner("secret-a");
+
+    const token = signer.sign({ sub: "42" });
+    assert.equal(signer.verify(token).sub, "42");
+    assert.equal(signer.verify(`${token}x`), null);
+    assert.equal(signer.verify(token.replace(/^[^.]+/, "e30")), null); // swapped body, old signature
+    assert.equal(createSigner("secret-b").verify(token), null);
+    assert.equal(signer.verify(signer.sign({ sub: "1", exp: Math.floor(Date.now() / 1000) - 5 })), null);
+    assert.equal(signer.verify(undefined), null);
+
+    assert.deepEqual(parseCookies("a=1; ocr_session=x%20y; broken"), { a: "1", ocr_session: "x y" });
+    assert.match(serializeCookie("n", "v", { maxAge: 60, secure: true }), /HttpOnly; SameSite=Lax; Max-Age=60; Secure$/);
+  });
+});
+
+describe("account store", () => {
+  it("issues a key whose plaintext is not kept, honours the daily rotation limit, and frees the slot after 24h", async () => {
+    const { createAccountStore } = await import("../../src/services/accounts.js");
+    let clock = new Date("2026-12-01T10:00:00Z");
+    const store = createAccountStore({ defaults: { hourly: 50, daily: 300, monthly: 3000 }, now: () => clock });
+    store.upsert({ id: 7, login: "ada", createdAt: "2019-01-01T00:00:00Z" });
+
+    const first = store.issueKey(7, { maxPerDay: 2 });
+    assert.match(first.key, /^ocr_/);
+    assert.equal(store.lookupKey(first.key).platform, "gh:7");
+    assert.deepEqual(store.lookupKey(first.key).limits, { hourly: 50, daily: 300, monthly: 3000 });
+    assert.equal(JSON.stringify(store.get(7)).includes(first.key), false);
+
+    assert.equal(store.issueKey(7, { maxPerDay: 2 }).ok, true);
+    const blocked = store.issueKey(7, { maxPerDay: 2 });
+    assert.equal(blocked.ok, false);
+    assert.equal(blocked.retryAfter, 24 * 3600);
+
+    clock = new Date("2026-12-02T10:00:01Z");
+    assert.equal(store.issueKey(7, { maxPerDay: 2 }).ok, true);
+    assert.equal(store.lookupKey(first.key), undefined); // rotated away
+  });
+});

@@ -30,12 +30,17 @@ export async function form(parts) {
 }
 
 // An app wired to a stub OCR function and throwaway key/usage files in a temp dir.
-export async function makeApp({ env = {}, config = {}, keys, recognize, verifyCaptcha } = {}) {
+export async function makeApp({ env = {}, config = {}, keys, recognize, verifyCaptcha, github, accountsPath } = {}) {
   const dir = mkdtempSync(join(tmpdir(), "ocr-api-"));
   const keysPath = join(dir, "api-keys.json");
   writeFileSync(keysPath, JSON.stringify({ keys: keys || [{ platform: "test", keyHash: hashKey(KEY) }] }));
 
-  const cfg = { ...loadConfig({ RATE_LIMIT_KEY_MAX: "1000", RATE_LIMIT_MAX: "1000", ...env }), ...config };
+  const base = loadConfig({ RATE_LIMIT_KEY_MAX: "1000", RATE_LIMIT_MAX: "1000", ...env });
+  const cfg = {
+    ...base,
+    ...config,
+    github: { ...base.github, accountsPath: accountsPath || join(dir, "accounts.json"), ...config.github },
+  };
   const calls = [];
   const stub = recognize || (async (buffer, options) => {
     calls.push(options);
@@ -45,9 +50,9 @@ export async function makeApp({ env = {}, config = {}, keys, recognize, verifyCa
 
   const quota = createQuotaStore({ path: join(dir, "usage.json"), flushMs: 1e9 });
   const apiKeys = createApiKeyStore({ path: keysPath, defaults: cfg.quotaDefaults, recheckMs: 0, production: true });
-  const app = await buildApp({ logger: false, config: cfg, recognize: wrapped, apiKeys, quota, verifyCaptcha });
+  const app = await buildApp({ logger: false, config: cfg, recognize: wrapped, apiKeys, quota, verifyCaptcha, github });
   apps.push(app);
-  return { app, quota, calls, dir, keysPath };
+  return { app, quota, calls, dir, keysPath, accountsPath: cfg.github.accountsPath };
 }
 
 export async function scan(app, { key = KEY, parts, url = "/ocr", extraHeaders = {} } = {}) {
@@ -59,3 +64,43 @@ export async function scan(app, { key = KEY, parts, url = "/ocr", extraHeaders =
     payload: body.payload,
   });
 }
+
+export const GITHUB_ENV = {
+  GITHUB_CLIENT_ID: "cid",
+  GITHUB_CLIENT_SECRET: "csecret",
+  SESSION_SECRET: "test-session-secret",
+  PUBLIC_URL: "https://ocr.example.com",
+};
+
+// A GitHub stand-in: no network, records what the server asked of it.
+export function stubGithub({ id = 4242, login = "octocat", createdAt = "2020-01-01T00:00:00Z", fail = false } = {}) {
+  const calls = { exchanged: [], revoked: 0 };
+  return {
+    calls,
+    exchangeCode: async (args) => {
+      calls.exchanged.push(args);
+      if (fail) throw new Error("github is down");
+      return "gh-token";
+    },
+    fetchUser: async () => ({ id, login, createdAt }),
+    revokeToken: async () => {
+      calls.revoked++;
+    },
+  };
+}
+
+// Runs the whole OAuth round trip against the stub and returns the session cookie header value.
+export async function signIn(app) {
+  const start = await app.inject({ method: "GET", url: "/auth/github" });
+  const state = new URL(start.headers.location).searchParams.get("state");
+  const stateCookie = start.cookies.find((c) => c.name === "ocr_oauth");
+  const callback = await app.inject({
+    method: "GET",
+    url: `/auth/github/callback?code=abc&state=${state}`,
+    headers: { cookie: `ocr_oauth=${stateCookie.value}` },
+  });
+  const session = callback.cookies.find((c) => c.name === "ocr_session");
+  return { start, callback, state, stateCookie, cookie: session ? `ocr_session=${session.value}` : null };
+}
+
+export const asUser = (cookie, extra = {}) => ({ cookie, ...extra });

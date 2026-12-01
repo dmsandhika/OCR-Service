@@ -1,5 +1,6 @@
 import {
-  TYPE_LABELS, describeFields, confidenceLevel, errorMessage, buildSnippets, formatDuration,
+  TYPE_LABELS, describeFields, confidenceLevel, errorMessage, buildSnippets,
+  authMessage, formatDate, quotaRows, maskedKey,
 } from "/demo-logic.js";
 
 const $ = (id) => document.getElementById(id);
@@ -43,6 +44,7 @@ async function init() {
   setupSnippets();
   if (config.turnstileSiteKey) loadTurnstile(config.turnstileSiteKey);
   updateButton();
+  if (config.selfService) await initAccount();
 }
 
 function loadTurnstile(siteKey) {
@@ -231,5 +233,93 @@ function setupSnippets() {
   $("copy-snippet").addEventListener("click", (e) => copy($("snippet").textContent, e.currentTarget));
   show("js");
 }
+
+// ---------------------------------------------------------------- account / API keys
+
+async function api(method, url) {
+  const res = await fetch(url, { method });
+  const data = await res.json().catch(() => null);
+  return { res, data };
+}
+
+function keyError(message) {
+  const box = $("key-error");
+  box.textContent = message || "";
+  box.hidden = !message;
+}
+
+async function initAccount() {
+  $("akun").hidden = false;
+  $("nav-akun").hidden = false;
+  const contact = $("contact-link");
+  contact.textContent = "Buat API key gratis";
+  contact.href = "#akun";
+  contact.removeAttribute("rel");
+
+  const { data: me } = await api("GET", "/account/me");
+  const reason = new URLSearchParams(location.search).get("auth");
+  if (reason) {
+    const message = authMessage(reason, me?.minAccountAgeDays);
+    if (message) { $("auth-notice").textContent = message; $("auth-notice").hidden = false; }
+    history.replaceState(null, "", location.pathname + location.hash); // do not keep ?auth= around
+  }
+  renderAccount(me);
+}
+
+function renderAccount(me) {
+  const loggedIn = Boolean(me?.loggedIn);
+  $("akun-out").hidden = loggedIn;
+  $("akun-in").hidden = !loggedIn;
+  if (!loggedIn) { $("min-age").textContent = me?.minAccountAgeDays ?? 7; return; }
+
+  $("akun-login").textContent = `@${me.login}`;
+  $("key-none").hidden = me.hasKey;
+  $("key-have").hidden = !me.hasKey;
+  if (!me.hasKey) return;
+
+  const info = $("key-info");
+  info.replaceChildren();
+  const rows = [
+    { label: "Key aktif", value: maskedKey(me.keyPrefix) },
+    { label: "Dibuat", value: formatDate(me.keyCreatedAt) },
+    ...quotaRows(me.quota),
+  ];
+  for (const row of rows) info.append(el("dt", { textContent: row.label }), el("dd", { textContent: row.value }));
+}
+
+async function refreshAccount() {
+  const { data } = await api("GET", "/account/me");
+  renderAccount(data);
+}
+
+async function issueKey(isRotation) {
+  if (isRotation && !confirm("Key lama akan langsung berhenti berlaku. Lanjutkan?")) return;
+  keyError("");
+  const { res, data } = await api("POST", "/account/key");
+  if (!res.ok) return keyError(errorMessage(res.status, data, Number(res.headers.get("Retry-After")) || 0));
+
+  $("key-value").textContent = data.key; // the only time the plaintext exists in the browser
+  $("key-new").hidden = false;
+  await refreshAccount();
+}
+
+$("key-create").addEventListener("click", () => issueKey(false));
+$("key-rotate").addEventListener("click", () => issueKey(true));
+$("key-copy").addEventListener("click", (e) => copy($("key-value").textContent, e.currentTarget));
+$("key-revoke").addEventListener("click", async () => {
+  if (!confirm("Cabut key ini? Aplikasi yang memakainya akan berhenti berfungsi.")) return;
+  keyError("");
+  const { res, data } = await api("DELETE", "/account/key");
+  if (!res.ok) return keyError(errorMessage(res.status, data));
+  $("key-new").hidden = true;
+  $("key-value").textContent = "";
+  await refreshAccount();
+});
+$("logout").addEventListener("click", async () => {
+  await api("POST", "/auth/logout");
+  $("key-new").hidden = true;
+  $("key-value").textContent = "";
+  await refreshAccount();
+});
 
 init().catch(() => fail("Gagal memuat konfigurasi demo. Muat ulang halaman."));

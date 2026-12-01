@@ -20,6 +20,12 @@ services:
       - TURNSTILE_SITE_KEY=${TURNSTILE_SITE_KEY:-}
       - TURNSTILE_SECRET=${TURNSTILE_SECRET:-}
       - CONTACT_URL=${CONTACT_URL:-}
+      - ACCOUNTS_PATH=/app/data/accounts.json
+      - GITHUB_CLIENT_ID=${GITHUB_CLIENT_ID:-}
+      - GITHUB_CLIENT_SECRET=${GITHUB_CLIENT_SECRET:-}
+      - SESSION_SECRET=${SESSION_SECRET:-}
+      - PUBLIC_URL=${PUBLIC_URL:-}
+      - GITHUB_MIN_ACCOUNT_AGE_DAYS=${GITHUB_MIN_ACCOUNT_AGE_DAYS:-7}
     mem_limit: 1g
     volumes:
       - tessdata-cache:/app/.cache/tesseract

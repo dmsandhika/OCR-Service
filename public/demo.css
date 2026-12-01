@@ -148,6 +148,18 @@ ul.plain { padding-left: 20px; color: var(--muted); }
 ul.plain li { margin: 6px 0; }
 ul.plain strong { color: var(--text); }
 
+/* api key account */
+.key-card { margin-top: 16px; }
+.key-head { display: flex; align-items: center; justify-content: space-between; margin-bottom: 14px; }
+.key-head .link { margin-left: 0; }
+.actions { display: flex; gap: 10px; flex-wrap: wrap; margin-top: 16px; }
+.btn.danger { color: var(--bad); }
+.btn.danger:hover { border-color: var(--bad); }
+.reveal { margin-top: 16px; padding: 14px; border: 1px solid var(--warn); background: var(--warn-soft); border-radius: 10px; }
+.reveal p { margin: 0 0 10px; color: var(--warn); }
+.reveal pre.code { margin-bottom: 10px; user-select: all; }
+.note.bad { background: var(--bad-soft); color: var(--bad); }
+
 .foot { margin-top: 64px; border-top: 1px solid var(--line); padding: 24px 0; color: var(--muted); font-size: 0.9rem; }
 .foot .wrap { display: flex; justify-content: space-between; flex-wrap: wrap; gap: 8px; }
 

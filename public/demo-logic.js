@@ -135,3 +135,35 @@ echo $result['fields']['nik'] . ' ' . $result['fields']['nama'];`,
   -F "type=ktp"`,
   };
 }
+
+// Message for the ?auth=<reason> the server adds after a failed GitHub login.
+export function authMessage(reason, minDays = 7) {
+  switch (reason) {
+    case "state": return "Login dibatalkan atau sudah kedaluwarsa. Silakan coba masuk lagi.";
+    case "github": return "GitHub tidak dapat dihubungi. Coba lagi sebentar.";
+    case "too_new": return `Akun GitHub kamu masih terlalu baru. Syaratnya, akun berumur minimal ${minDays} hari.`;
+    case "disabled": return "Akun ini dinonaktifkan.";
+    default: return null;
+  }
+}
+
+export function formatDate(iso) {
+  const date = new Date(iso);
+  if (Number.isNaN(date.getTime())) return "—";
+  return date.toLocaleDateString("id-ID", { day: "numeric", month: "short", year: "numeric" });
+}
+
+const WINDOW_LABELS = { hourly: "Per jam", daily: "Per hari", monthly: "Per bulan" };
+
+// Rows describing the remaining quota: [{ label, value }]
+export function quotaRows(quota = {}) {
+  return Object.entries(WINDOW_LABELS)
+    .filter(([window]) => quota[window])
+    .map(([window, label]) => ({
+      label,
+      value: `${quota[window].remaining.toLocaleString("id-ID")} dari ${quota[window].limit.toLocaleString("id-ID")} tersisa`,
+    }));
+}
+
+// "ocr_3de3" -> "ocr_3de3••••••••" : enough to recognise which key it is, never usable.
+export const maskedKey = (prefix) => `${prefix}${"•".repeat(12)}`;

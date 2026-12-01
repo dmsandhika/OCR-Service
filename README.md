@@ -123,6 +123,36 @@ The demo needs no API key, so it has its own, tighter protection:
 
 Nothing is stored: the image lives in memory for the length of the request, and logs only contain the document type. Set `DEMO_ENABLED=false` to serve the API only (`/` then redirects to `/docs`). `CONTACT_URL` is where the "Minta API key" button points.
 
+### Self-service API keys ("Sign in with GitHub")
+
+Instead of creating every key by hand, visitors can sign in with GitHub on the landing page and create their own key. It is off until you configure a GitHub OAuth App, and keys made with `generate-key` keep working next to it.
+
+**Set it up (5 minutes)**
+
+1. GitHub → *Settings → Developer settings → OAuth Apps → New OAuth App*.
+   - Homepage URL: your public origin, e.g. `https://ocr.example.com`
+   - Authorization callback URL: `https://ocr.example.com/auth/github/callback`
+2. Copy the *Client ID*, generate a *Client secret*, and set:
+
+   | Variable | |
+   |---|---|
+   | `GITHUB_CLIENT_ID`, `GITHUB_CLIENT_SECRET` | From the OAuth App. Both are needed to switch the feature on |
+   | `SESSION_SECRET` | A long random string (`openssl rand -hex 32`) that signs the login cookie. **Required in production**; changing it logs everyone out |
+   | `PUBLIC_URL` | The public `https://` origin, matching the OAuth App. Recommended; otherwise it is derived from the request |
+   | `GITHUB_MIN_ACCOUNT_AGE_DAYS` | Default `7`. Rejects brand-new throwaway accounts |
+   | `KEY_REGEN_PER_DAY` | Default `3`. How often one account may create/rotate its key per 24 h |
+   | `ACCOUNTS_PATH` | Default `./data/accounts.json` (keep it on a volume) |
+
+**How it behaves**
+
+- One GitHub account = one active key. Creating a new one **replaces** the old key immediately.
+- The key is shown **once**; only its SHA-256 hash is stored.
+- Quota belongs to the **account**, not the key, so rotating a key never resets usage. New accounts get the default quota (`QUOTA_*`).
+- GitHub is only asked who the visitor is: the OAuth token is used for a single `/user` call and revoked straight away, and no email address is requested or stored.
+- The login cookie is signed, `HttpOnly`, `SameSite=Lax` and `Secure` on https; the OAuth `state` is bound to the browser; key management also checks the `Origin` header.
+
+**Admin** (while the server is stopped, edit `data/accounts.json`): give an account its own limits with `"hourlyLimit"` / `"dailyLimit"` / `"monthlyLimit"` (`null` = unlimited) or block it with `"disabled": true` — a blocked account's key stops working and it cannot sign in.
+
 ### Limits and protection
 
 | Variable | Default | |

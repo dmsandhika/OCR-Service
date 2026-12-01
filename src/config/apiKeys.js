@@ -79,3 +79,17 @@ export function createApiKeyStore({
     },
   };
 }
+
+// One lookup over every source of keys: the admin file (`generate-key`) first, then self-service
+// accounts. The auth middleware only ever talks to this.
+export function createKeyResolver(adminKeys, accounts = null) {
+  return {
+    lookup: (key) => adminKeys.lookup(key) || accounts?.lookupKey(key),
+    get generatedKey() {
+      return adminKeys.generatedKey;
+    },
+    get size() {
+      return adminKeys.size + (accounts?.size ?? 0);
+    },
+  };
+}

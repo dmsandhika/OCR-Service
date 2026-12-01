@@ -15,6 +15,7 @@
       <nav aria-label="Navigasi utama">
         <a href="#demo">Coba</a>
         <a href="#pakai">Pemakaian</a>
+        <a href="#akun" id="nav-akun" hidden>API key</a>
         <a href="#kuota">Kuota</a>
         <a href="/docs">Dokumentasi API</a>
         <a id="repo-link" href="#" rel="noopener">GitHub</a>
@@ -107,6 +108,41 @@
       </div>
       <pre id="snippet" class="code"></pre>
       <p class="muted small">Pasang: <code>npm install @dmsandhika/ocr-client</code> &nbsp;·&nbsp; <code>composer require dmsandhika/ocr-client</code></p>
+    </section>
+
+    <section id="akun" class="section" aria-labelledby="akun-title" hidden>
+      <h2 id="akun-title">API key gratis</h2>
+      <p class="muted">Masuk dengan GitHub untuk mendapatkan API key sendiri. Satu akun, satu key aktif; kuotanya mengikuti akunmu.</p>
+      <p id="auth-notice" class="note" role="alert" hidden></p>
+      <div class="card key-card">
+        <div id="akun-out" hidden>
+          <p class="muted">Kami hanya membaca identitas akun GitHub-mu (nomor akun dan username) sekali saat masuk, lalu token GitHub langsung dicabut. Akun harus berumur minimal <span id="min-age">7</span> hari.</p>
+          <a class="btn primary" href="/auth/github">Masuk dengan GitHub</a>
+        </div>
+        <div id="akun-in" hidden>
+          <div class="key-head">
+            <span>Masuk sebagai <strong id="akun-login"></strong></span>
+            <button type="button" id="logout" class="link">Keluar</button>
+          </div>
+          <div id="key-none" hidden>
+            <p class="muted">Kamu belum punya API key.</p>
+            <button type="button" id="key-create" class="btn primary">Buat API key</button>
+          </div>
+          <div id="key-have" hidden>
+            <dl class="fields" id="key-info"></dl>
+            <div class="actions">
+              <button type="button" id="key-rotate" class="btn">Buat ulang key</button>
+              <button type="button" id="key-revoke" class="btn danger">Cabut key</button>
+            </div>
+          </div>
+          <div id="key-new" class="reveal" hidden>
+            <p><strong>Simpan key ini sekarang.</strong> Demi keamanan, key hanya ditampilkan sekali dan tidak bisa dilihat lagi.</p>
+            <pre id="key-value" class="code"></pre>
+            <button type="button" id="key-copy" class="btn">Salin key</button>
+          </div>
+          <p id="key-error" class="note bad" role="alert" hidden></p>
+        </div>
+      </div>
     </section>
 
     <section id="kuota" class="section" aria-labelledby="kuota-title">

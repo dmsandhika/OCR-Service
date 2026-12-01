@@ -61,6 +61,7 @@ export default async function demoRoutes(fastify, { recognize, quota, config, ve
     turnstileSiteKey: demo.turnstileSiteKey || null,
     contactUrl: demo.contactUrl,
     repoUrl: demo.repoUrl,
+    selfService: Boolean(config.github.clientId && config.github.clientSecret),
   }));
 
   const ipLimiter = fastify.rateLimit({

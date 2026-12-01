@@ -65,5 +65,22 @@ export function loadConfig(env = process.env) {
       contactUrl: env.CONTACT_URL || "https://github.com/dmsandhika/OCR-Service/issues",
       repoUrl: env.REPO_URL || "https://github.com/dmsandhika/OCR-Service",
     },
+
+    // Self-service API keys: "Sign in with GitHub" -> one key per account. Needs a GitHub OAuth App
+    // (client id + secret). Without them the feature is off and keys are issued with `generate-key`.
+    github: {
+      clientId: env.GITHUB_CLIENT_ID || "",
+      clientSecret: env.GITHUB_CLIENT_SECRET || "",
+      // Throwaway accounts are the obvious way to farm free keys: require a minimum account age.
+      minAccountAgeDays: int(env.GITHUB_MIN_ACCOUNT_AGE_DAYS, 7),
+      // Signs the login cookie. Required in production so sessions survive restarts.
+      sessionSecret: env.SESSION_SECRET || "",
+      // Public https origin of this service; must match the OAuth App's callback URL host.
+      publicUrl: (env.PUBLIC_URL || "").replace(/\/+$/, ""),
+      accountsPath: env.ACCOUNTS_PATH || "./data/accounts.json",
+      // How often one account may (re)generate its key per 24h (limits quota-reset tricks too:
+      // the quota belongs to the account, not to the key).
+      regenPerDay: int(env.KEY_REGEN_PER_DAY, 3),
+    },
   };
 }

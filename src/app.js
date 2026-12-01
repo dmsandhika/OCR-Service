@@ -6,9 +6,12 @@ import swagger from "@fastify/swagger";
 import swaggerUi from "@fastify/swagger-ui";
 import ocrRoutes from "./routes/ocr.route.js";
 import demoRoutes from "./routes/demo.route.js";
+import accountRoutes from "./routes/account.route.js";
 import { loadConfig } from "./config/limits.js";
-import { createApiKeyStore } from "./config/apiKeys.js";
+import { createApiKeyStore, createKeyResolver } from "./config/apiKeys.js";
 import { createQuotaStore } from "./services/quota.js";
+import { createAccountStore } from "./services/accounts.js";
+import { githubClient } from "./services/github.js";
 import { recognizeText } from "./services/ocr.service.js";
 
 // Builds the Fastify app without listening, so tests can drive it with `inject()` and a stubbed
@@ -20,6 +23,8 @@ export async function buildApp({
   apiKeys = createApiKeyStore({ defaults: config.quotaDefaults, production: config.production }),
   quota = createQuotaStore({ path: config.usagePath }),
   verifyCaptcha,
+  github = githubClient,
+  accounts = createAccountStore({ path: config.github.accountsPath, defaults: config.quotaDefaults }),
 } = {}) {
   const fastify = Fastify({
     logger,
@@ -27,7 +32,9 @@ export async function buildApp({
     ajv: { plugins: [multipart.ajvFilePlugin] },
   });
 
-  fastify.decorate("apiKeys", apiKeys);
+  // Keys come from the admin file (`generate-key`) and from self-service accounts.
+  const keys = createKeyResolver(apiKeys, accounts);
+  fastify.decorate("apiKeys", keys);
   fastify.addHook("onClose", async () => quota.close());
 
   await fastify.register(cors, {
@@ -63,7 +70,8 @@ export async function buildApp({
       reply.header("Strict-Transport-Security", "max-age=15552000; includeSubDomains");
     }
     // OCR responses contain personal data (ID numbers, names, addresses): never cache them.
-    if (request.url.startsWith("/ocr") || request.url === "/demo/scan") {
+    const url = request.url;
+    if (url.startsWith("/ocr") || url === "/demo/scan" || url.startsWith("/account") || url.startsWith("/auth")) {
       reply.header("Cache-Control", "no-store");
       reply.header("X-Frame-Options", "DENY");
     }
@@ -108,7 +116,8 @@ export async function buildApp({
   });
   await fastify.register(swaggerUi, { routePrefix: "/docs" });
 
-  await fastify.register(ocrRoutes, { recognize, apiKeys, quota, config });
+  await fastify.register(ocrRoutes, { recognize, apiKeys: keys, quota, config });
+  await fastify.register(accountRoutes, { accounts, quota, config, github });
   await fastify.register(demoRoutes, { recognize, quota, config, verifyCaptcha });
 
   fastify.get(

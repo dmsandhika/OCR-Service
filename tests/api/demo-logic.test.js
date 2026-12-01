@@ -66,3 +66,22 @@ describe("messages and helpers", () => {
     for (const code of Object.values(snippets)) assert.match(code, /https:\/\/ocr\.example\.com/);
   });
 });
+
+describe("account section helpers", () => {
+  it("explains login failures, including the account-age rule", async () => {
+    const { authMessage } = await import("../../public/demo-logic.js");
+    assert.match(authMessage("too_new", 7), /minimal 7 hari/);
+    assert.match(authMessage("state"), /kedaluwarsa/);
+    assert.match(authMessage("github"), /GitHub/);
+    assert.equal(authMessage("unknown"), null);
+  });
+
+  it("shows quota and masks the key prefix", async () => {
+    const { quotaRows, maskedKey, formatDate } = await import("../../public/demo-logic.js");
+    const rows = quotaRows({ hourly: { limit: 50, remaining: 49 }, monthly: { limit: 3000, remaining: 2999 } });
+    assert.deepEqual(rows.map((r) => r.label), ["Per jam", "Per bulan"]);
+    assert.match(rows[1].value, /2\.999 dari 3\.000/);
+    assert.equal(maskedKey("ocr_3de3").startsWith("ocr_3de3•"), true);
+    assert.equal(formatDate("not a date"), "—");
+  });
+});
