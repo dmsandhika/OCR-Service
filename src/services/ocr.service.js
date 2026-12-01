@@ -12,22 +12,38 @@ const CACHE_PATH = process.env.TESSDATA_CACHE_PATH || "./.cache/tesseract";
 // PSM 4 (single column, variable sizes) keeps each printed line intact.
 const DEFAULT_PROFILE = { langs: "eng+ind+msa" };
 const PROFILES = {
-  ktp: { langs: "ind", psm: "4", preprocess: true },
-  ic: { langs: "eng+msa", psm: "4", preprocess: true },
+  ktp: { langs: "ind", psm: "4", preprocess: "channel" },
+  ic: { langs: "eng+msa", psm: "4", preprocess: "channel" },
+  // Passports have a pale background (no pattern to filter out), several blocks and a bilingual
+  // visual zone, so plain grayscale + automatic page segmentation (PSM 3) works best. The
+  // machine-readable zone is too wide/fragile for that pass, so it is read separately.
+  passport: { langs: "eng+ind", psm: "3", preprocess: "gray", mrz: true },
 };
+
+// MRZ lines only contain A-Z, 0-9 and "<". Restricting the alphabet stops Tesseract from
+// reading the "<" filler as "=", "." or "S".
+const MRZ_PROFILE = {
+  langs: "eng",
+  psm: "6",
+  whitelist: "ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789<",
+};
+const MRZ_STRIP_FRACTION = 0.25; // the MRZ sits at the very bottom of the data page
 
 const profileFor = (documentType) => PROFILES[documentType] || DEFAULT_PROFILE;
 
 const workers = new Map();
 
-async function createConfiguredWorker({ langs, psm }) {
+async function createConfiguredWorker({ langs, psm, whitelist }) {
   const worker = await createWorker(langs, 1, { cachePath: CACHE_PATH });
-  if (psm) await worker.setParameters({ tessedit_pageseg_mode: psm });
+  const params = {};
+  if (psm) params.tessedit_pageseg_mode = psm;
+  if (whitelist) params.tessedit_char_whitelist = whitelist;
+  if (Object.keys(params).length) await worker.setParameters(params);
   return worker;
 }
 
 function getWorker(profile) {
-  const key = `${profile.langs}|${profile.psm || ""}`;
+  const key = `${profile.langs}|${profile.psm || ""}|${profile.whitelist || ""}`;
   if (!workers.has(key)) {
     mkdirSync(CACHE_PATH, { recursive: true });
     workers.set(key, createConfiguredWorker(profile));
@@ -37,7 +53,7 @@ function getWorker(profile) {
 
 // Cards are photographed small and on busy backgrounds (guilloche pattern, hologram).
 // Normalising size and contrast helps Tesseract a lot.
-async function preprocessIdCard(imageBuffer) {
+async function preprocessIdCard(imageBuffer, mode = "channel") {
   try {
     const { width = 0 } = await sharp(imageBuffer).metadata();
     let pipeline = sharp(imageBuffer).rotate().removeAlpha();
@@ -47,7 +63,7 @@ async function preprocessIdCard(imageBuffer) {
     // The card background is tinted (blue/green) and its guilloche pattern is darker than
     // the paper in the other channels. The brightest channel is the one where the paper and the
     // pattern are both light, so only the black text stays dark. This beats plain grayscale.
-    const { channels } = await sharp(imageBuffer).removeAlpha().stats();
+    const { channels } = mode === "channel" ? await sharp(imageBuffer).removeAlpha().stats() : { channels: [] };
     if (channels.length >= 3) {
       const brightest = channels.slice(0, 3).reduce((best, c, i, all) => (c.mean > all[best].mean ? i : best), 0);
       pipeline = pipeline.extractChannel(brightest);
@@ -74,10 +90,48 @@ function deduplicateOverlap(text) {
   return result.join("\n").trim();
 }
 
+// Second pass for documents with a machine-readable zone: OCR only the bottom strip, with the
+// MRZ alphabet. Returns "" if nothing usable was found.
+async function recognizeMrz(imageBuffer) {
+  try {
+    // Apply EXIF orientation first (metadata() reports the unrotated size). PNG keeps the
+    // intermediate lossless: a re-encoded JPEG would smear the thin MRZ glyphs.
+    const rotated = await sharp(imageBuffer).rotate().png().toBuffer();
+    const { width, height } = await sharp(rotated).metadata();
+    const stripHeight = Math.round(height * MRZ_STRIP_FRACTION);
+    const strip = await sharp(rotated)
+      .removeAlpha()
+      .extract({ left: 0, top: height - stripHeight, width, height: stripHeight })
+      .resize({ width: 2400 })
+      .grayscale()
+      .normalize()
+      .png()
+      .toBuffer();
+
+    const worker = await getWorker(MRZ_PROFILE);
+    const {
+      data: { text },
+    } = await worker.recognize(strip);
+    return text.trim();
+  } catch {
+    return "";
+  }
+}
+
 export async function recognizeText(imageBuffer, { documentType } = {}) {
   const profile = profileFor(documentType);
+  const result = await recognizeMain(imageBuffer, profile);
+
+  if (profile.mrz) {
+    const mrz = await recognizeMrz(imageBuffer);
+    if (mrz) result.text = `${result.text}\n\n${mrz}`.trim();
+  }
+  return result;
+}
+
+async function recognizeMain(imageBuffer, profile) {
   const worker = await getWorker(profile);
-  if (profile.preprocess) imageBuffer = await preprocessIdCard(imageBuffer);
+  if (profile.preprocess) imageBuffer = await preprocessIdCard(imageBuffer, profile.preprocess);
 
   let metadata = null;
   try {

@@ -7,7 +7,7 @@ Official JavaScript & TypeScript client library for OCR Service.
 - Mendukung Node.js (18+), browser, Deno, dan Bun.
 - Zero external dependencies (menggunakan native `fetch` dan `FormData`).
 - Lengkap dengan TypeScript definitions (`.d.ts`).
-- Ekstraksi terstruktur otomatis untuk **KTP**, **MyKad Malaysia (IC)**, **Paspor (MRZ)**, **Struk/Receipt**, dan **Landing Page** (CTAs, Pricing, Kontak, dsb).
+- Ekstraksi terstruktur otomatis untuk **KTP**, **MyKad Malaysia (IC)**, **Paspor (MRZ + zona visual)**, **Struk/Receipt**, dan **Landing Page** (CTAs, Pricing, Kontak, dsb).
 - Dukungan **Bulk Scan** (`scanBulk`) dengan concurrency control.
 
 ## Instalasi

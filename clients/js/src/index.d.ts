@@ -70,11 +70,25 @@ export interface PassportFields {
   countryCode?: string;
   surname?: string;
   givenNames?: string;
+  fullName?: string;
   passportNumber?: string;
+  /** 3-letter code from the MRZ, e.g. `IDN` */
   nationality?: string;
+  /** Country name from the visual zone, e.g. `INDONESIA` */
+  nationalityName?: string;
+  /** ISO format YYYY-MM-DD */
   dateOfBirth?: string;
-  sex?: 'M' | 'F';
+  placeOfBirth?: string;
+  sex?: 'M' | 'F' | 'X';
+  /** ISO format YYYY-MM-DD */
+  dateOfIssue?: string;
+  /** ISO format YYYY-MM-DD */
   expiryDate?: string;
+  issuingOffice?: string;
+  /** Indonesian passports only */
+  nik?: string;
+  /** True when the MRZ passport-number, birth-date and expiry check digits all pass */
+  mrzValid?: boolean;
   [key: string]: any;
 }
 
