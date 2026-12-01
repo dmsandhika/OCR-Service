@@ -1,0 +1,143 @@
+<!doctype html>
+<html lang="id">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>OCR Service — KTP, Paspor, MyKad &amp; Struk jadi data</title>
+  <meta name="description" content="API OCR untuk KTP, paspor, MyKad, dan struk. Unggah foto, dapatkan data terstruktur. Coba gratis, ada SDK npm dan Composer.">
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%232557d6'/%3E%3Cpath d='M18 22h28M18 32h28M18 42h16' stroke='white' stroke-width='5' stroke-linecap='round'/%3E%3C/svg%3E">
+  <link rel="stylesheet" href="/demo.css">
+</head>
+<body>
+  <header class="nav">
+    <div class="wrap nav-inner">
+      <a class="brand" href="/">OCR<span>Service</span></a>
+      <nav aria-label="Navigasi utama">
+        <a href="#demo">Coba</a>
+        <a href="#pakai">Pemakaian</a>
+        <a href="#kuota">Kuota</a>
+        <a href="/docs">Dokumentasi API</a>
+        <a id="repo-link" href="#" rel="noopener">GitHub</a>
+      </nav>
+    </div>
+  </header>
+
+  <section class="hero">
+    <div class="wrap">
+      <p class="eyebrow">OCR untuk dokumen identitas &amp; struk</p>
+      <h1>Foto KTP, paspor, MyKad, dan struk jadi <em>data terstruktur</em>.</h1>
+      <p class="lead">Unggah gambar, terima JSON yang rapi: NIK, nama, tanggal lahir, total belanja, dan lainnya. Gratis dengan kuota, lengkap dengan SDK untuk JavaScript dan PHP.</p>
+      <div class="cta">
+        <a class="btn primary" href="#demo">Coba sekarang</a>
+        <a class="btn" href="/docs">Lihat dokumentasi API</a>
+      </div>
+      <ul class="chips" aria-label="Dokumen yang didukung">
+        <li>KTP</li><li>Paspor (MRZ)</li><li>MyKad</li><li>Struk</li><li>npm</li><li>Composer</li>
+      </ul>
+    </div>
+  </section>
+
+  <main class="wrap">
+    <section id="demo" class="card demo" aria-labelledby="demo-title">
+      <h2 id="demo-title">Coba langsung</h2>
+      <p class="muted">Pilih jenis dokumen, unggah fotonya, lihat hasilnya. Gambar diproses di memori server dan <strong>tidak disimpan</strong>.</p>
+
+      <div class="demo-grid">
+        <form id="scan-form" class="panel" novalidate>
+          <label for="doc-type">Jenis dokumen</label>
+          <select id="doc-type" name="type"></select>
+
+          <label for="file-input" id="drop-label">Gambar dokumen</label>
+          <div id="drop" class="drop" tabindex="0" role="button" aria-labelledby="drop-label">
+            <input id="file-input" type="file" accept="image/png,image/jpeg,image/webp,image/bmp,image/tiff" hidden>
+            <img id="preview" alt="Pratinjau gambar yang dipilih" hidden>
+            <div id="drop-hint" class="drop-hint">
+              <strong>Tarik gambar ke sini</strong>
+              <span>atau klik untuk memilih, atau tempel (Ctrl/Cmd+V)</span>
+              <small id="size-hint"></small>
+            </div>
+          </div>
+
+          <div id="captcha"></div>
+
+          <button id="scan-btn" class="btn primary wide" type="submit" disabled>Scan dokumen</button>
+          <p id="limit-note" class="muted small"></p>
+        </form>
+
+        <div class="panel result" aria-live="polite">
+          <div id="state-idle" class="state">
+            <p class="muted">Hasil akan muncul di sini.</p>
+          </div>
+          <div id="state-loading" class="state" hidden>
+            <div class="spinner" aria-hidden="true"></div>
+            <p>Memproses… biasanya 1–3 detik.</p>
+          </div>
+          <div id="state-error" class="state error" role="alert" hidden>
+            <p id="error-text"></p>
+          </div>
+          <div id="state-result" hidden>
+            <div class="result-head">
+              <span id="confidence" class="badge"></span>
+              <span id="timing" class="muted small"></span>
+              <label class="mask"><input id="mask" type="checkbox"> Sembunyikan nomor ID</label>
+            </div>
+            <p id="low-note" class="note" hidden>Keyakinan OCR rendah. Coba foto yang lebih terang, tajam, dan lurus.</p>
+            <div class="tabs" role="tablist">
+              <button type="button" role="tab" data-tab="fields" aria-selected="true">Data</button>
+              <button type="button" role="tab" data-tab="text" aria-selected="false">Teks mentah</button>
+              <button type="button" role="tab" data-tab="json" aria-selected="false">JSON</button>
+              <button type="button" id="copy-json" class="link">Salin JSON</button>
+            </div>
+            <div id="tab-fields" class="tab-body"></div>
+            <pre id="tab-text" class="tab-body code" hidden></pre>
+            <pre id="tab-json" class="tab-body code" hidden></pre>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section id="pakai" class="section" aria-labelledby="pakai-title">
+      <h2 id="pakai-title">Pakai di aplikasimu</h2>
+      <p class="muted">Dua SDK resmi, atau panggil API langsung. Setiap panggilan memakai API key lewat header <code>x-api-key</code>.</p>
+      <div class="tabs code-tabs" role="tablist">
+        <button type="button" role="tab" data-snippet="js" aria-selected="true">JavaScript</button>
+        <button type="button" role="tab" data-snippet="php" aria-selected="false">PHP</button>
+        <button type="button" role="tab" data-snippet="curl" aria-selected="false">cURL</button>
+        <button type="button" id="copy-snippet" class="link">Salin</button>
+      </div>
+      <pre id="snippet" class="code"></pre>
+      <p class="muted small">Pasang: <code>npm install @dmsandhika/ocr-client</code> &nbsp;·&nbsp; <code>composer require dmsandhika/ocr-client</code></p>
+    </section>
+
+    <section id="kuota" class="section" aria-labelledby="kuota-title">
+      <h2 id="kuota-title">Gratis dengan kuota</h2>
+      <p class="muted">Setiap API key mendapat kuota gratis. Perlu lebih banyak? Kuota bisa dinaikkan per key.</p>
+      <div class="tiles">
+        <div class="tile"><span id="q-hourly" class="num">—</span><span>scan per jam</span></div>
+        <div class="tile"><span id="q-daily" class="num">—</span><span>scan per hari</span></div>
+        <div class="tile"><span id="q-monthly" class="num">—</span><span>scan per bulan</span></div>
+      </div>
+      <p><a class="btn" id="contact-link" href="#" rel="noopener">Minta API key</a></p>
+    </section>
+
+    <section class="section" aria-labelledby="privasi-title">
+      <h2 id="privasi-title">Privasi</h2>
+      <ul class="plain">
+        <li>Gambar diproses di memori dan <strong>tidak pernah disimpan</strong>; setelah hasil dikirim, gambar dibuang.</li>
+        <li>Log server hanya mencatat jenis dokumen, bukan isi gambar atau teks hasil OCR.</li>
+        <li>Respons tidak boleh di-cache oleh browser atau proxy (<code>Cache-Control: no-store</code>).</li>
+        <li>KTP, paspor, dan IC adalah data pribadi. Untuk mencoba demo, sebaiknya pakai dokumen contoh atau milikmu sendiri.</li>
+      </ul>
+    </section>
+  </main>
+
+  <footer class="foot">
+    <div class="wrap">
+      <span>OCR Service · MIT License</span>
+      <span><a href="/docs">API docs</a> · <a id="repo-link-foot" href="#" rel="noopener">GitHub</a></span>
+    </div>
+  </footer>
+
+  <script type="module" src="/demo.js"></script>
+</body>
+</html>

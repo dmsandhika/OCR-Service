@@ -30,7 +30,7 @@ export async function form(parts) {
 }
 
 // An app wired to a stub OCR function and throwaway key/usage files in a temp dir.
-export async function makeApp({ env = {}, config = {}, keys, recognize } = {}) {
+export async function makeApp({ env = {}, config = {}, keys, recognize, verifyCaptcha } = {}) {
   const dir = mkdtempSync(join(tmpdir(), "ocr-api-"));
   const keysPath = join(dir, "api-keys.json");
   writeFileSync(keysPath, JSON.stringify({ keys: keys || [{ platform: "test", keyHash: hashKey(KEY) }] }));
@@ -45,7 +45,7 @@ export async function makeApp({ env = {}, config = {}, keys, recognize } = {}) {
 
   const quota = createQuotaStore({ path: join(dir, "usage.json"), flushMs: 1e9 });
   const apiKeys = createApiKeyStore({ path: keysPath, defaults: cfg.quotaDefaults, recheckMs: 0, production: true });
-  const app = await buildApp({ logger: false, config: cfg, recognize: wrapped, apiKeys, quota });
+  const app = await buildApp({ logger: false, config: cfg, recognize: wrapped, apiKeys, quota, verifyCaptcha });
   apps.push(app);
   return { app, quota, calls, dir, keysPath };
 }

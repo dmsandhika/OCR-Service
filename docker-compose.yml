@@ -13,6 +13,13 @@ services:
       - QUOTA_HOURLY=${QUOTA_HOURLY:-50}
       - QUOTA_DAILY=${QUOTA_DAILY:-300}
       - QUOTA_MONTHLY=${QUOTA_MONTHLY:-3000}
+      - DEMO_ENABLED=${DEMO_ENABLED:-true}
+      - DEMO_IP_PER_HOUR=${DEMO_IP_PER_HOUR:-10}
+      - DEMO_GLOBAL_HOURLY=${DEMO_GLOBAL_HOURLY:-60}
+      - DEMO_GLOBAL_DAILY=${DEMO_GLOBAL_DAILY:-500}
+      - TURNSTILE_SITE_KEY=${TURNSTILE_SITE_KEY:-}
+      - TURNSTILE_SECRET=${TURNSTILE_SECRET:-}
+      - CONTACT_URL=${CONTACT_URL:-}
     mem_limit: 1g
     volumes:
       - tessdata-cache:/app/.cache/tesseract

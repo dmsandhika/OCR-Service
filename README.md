@@ -110,6 +110,19 @@ X-Quota-Monthly-Limit: 3000   X-Quota-Monthly-Remaining: 2999
 
 Counters live in `USAGE_PATH` and survive restarts. They are kept in one process, so run a **single instance** (or move the counters to a shared store before scaling out).
 
+### Landing page and public demo
+
+`GET /` serves a landing page with a "try it" demo: pick a document type, upload a photo, see the parsed fields, confidence, raw text and JSON. It is a single static page (no build step, files in `public/`) with a strict Content-Security-Policy — no inline scripts or styles.
+
+The demo needs no API key, so it has its own, tighter protection:
+
+- a per-visitor limit (`DEMO_IP_PER_HOUR`, default 10 scans/hour per IP) — **set `TRUST_PROXY` correctly or every visitor shares one bucket**;
+- a global cap across all visitors (`DEMO_GLOBAL_HOURLY` 60, `DEMO_GLOBAL_DAILY` 500), so a crowd or a bot net cannot burn the server's CPU. Demo scans never use an API key's quota;
+- an optional [Cloudflare Turnstile](https://developers.cloudflare.com/turnstile/) captcha: create a free widget, then set `TURNSTILE_SITE_KEY` and `TURNSTILE_SECRET`. Without the secret the captcha is off (fine locally; **turn it on for a public site**);
+- `landing_page` scans are not offered (CPU heavy), and images larger than 2600 px are downscaled in the browser before upload.
+
+Nothing is stored: the image lives in memory for the length of the request, and logs only contain the document type. Set `DEMO_ENABLED=false` to serve the API only (`/` then redirects to `/docs`). `CONTACT_URL` is where the "Minta API key" button points.
+
 ### Limits and protection
 
 | Variable | Default | |

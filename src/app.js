@@ -5,6 +5,7 @@ import multipart from "@fastify/multipart";
 import swagger from "@fastify/swagger";
 import swaggerUi from "@fastify/swagger-ui";
 import ocrRoutes from "./routes/ocr.route.js";
+import demoRoutes from "./routes/demo.route.js";
 import { loadConfig } from "./config/limits.js";
 import { createApiKeyStore } from "./config/apiKeys.js";
 import { createQuotaStore } from "./services/quota.js";
@@ -18,6 +19,7 @@ export async function buildApp({
   recognize = recognizeText,
   apiKeys = createApiKeyStore({ defaults: config.quotaDefaults, production: config.production }),
   quota = createQuotaStore({ path: config.usagePath }),
+  verifyCaptcha,
 } = {}) {
   const fastify = Fastify({
     logger,
@@ -61,7 +63,7 @@ export async function buildApp({
       reply.header("Strict-Transport-Security", "max-age=15552000; includeSubDomains");
     }
     // OCR responses contain personal data (ID numbers, names, addresses): never cache them.
-    if (request.url.startsWith("/ocr")) {
+    if (request.url.startsWith("/ocr") || request.url === "/demo/scan") {
       reply.header("Cache-Control", "no-store");
       reply.header("X-Frame-Options", "DENY");
     }
@@ -107,6 +109,7 @@ export async function buildApp({
   await fastify.register(swaggerUi, { routePrefix: "/docs" });
 
   await fastify.register(ocrRoutes, { recognize, apiKeys, quota, config });
+  await fastify.register(demoRoutes, { recognize, quota, config, verifyCaptcha });
 
   fastify.get(
     "/health",

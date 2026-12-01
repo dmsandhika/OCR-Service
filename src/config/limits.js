@@ -51,5 +51,19 @@ export function loadConfig(env = process.env) {
     trustProxy: parseTrustProxy(env.TRUST_PROXY),
     corsOrigin: parseCorsOrigin(env.CORS_ORIGINS, env.NODE_ENV),
     production: env.NODE_ENV === "production",
+
+    // Public landing page + "try it" demo, which needs no API key. It is protected by its own
+    // per-IP limit, a global cap shared by all visitors, and (optionally) a Cloudflare Turnstile
+    // captcha. DEMO_ENABLED=false serves only the API.
+    demo: {
+      enabled: env.DEMO_ENABLED !== "false",
+      ipPerHour: int(env.DEMO_IP_PER_HOUR, 10),
+      globalHourly: int(env.DEMO_GLOBAL_HOURLY, 60),
+      globalDaily: int(env.DEMO_GLOBAL_DAILY, 500),
+      turnstileSiteKey: env.TURNSTILE_SITE_KEY || "",
+      turnstileSecret: env.TURNSTILE_SECRET || "",
+      contactUrl: env.CONTACT_URL || "https://github.com/dmsandhika/OCR-Service/issues",
+      repoUrl: env.REPO_URL || "https://github.com/dmsandhika/OCR-Service",
+    },
   };
 }
