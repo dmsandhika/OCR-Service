@@ -92,9 +92,29 @@ export interface PassportFields {
   [key: string]: any;
 }
 
+export interface StrukItem {
+  name: string;
+  /** Line total as a plain number string, e.g. "18000" or "12.50" */
+  price: string;
+  quantity?: number;
+}
+
 export interface StrukFields {
+  merchant?: string;
+  /** Date as printed, e.g. "18/08/2026" */
   date?: string;
+  /** Normalised ISO date YYYY-MM-DD */
+  dateIso?: string;
+  /** HH:MM */
+  time?: string;
+  items?: StrukItem[];
+  subtotal?: string;
+  discount?: string;
+  tax?: string;
   total?: string;
+  paid?: string;
+  change?: string;
+  paymentMethod?: 'CASH' | 'DEBIT' | 'CREDIT' | 'QRIS' | 'EWALLET';
   [key: string]: any;
 }
 

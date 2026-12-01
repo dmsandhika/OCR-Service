@@ -98,7 +98,7 @@ class VerificationController extends Controller
 - `ktp` — Kartu Tanda Penduduk Indonesia (provinsi, kabupaten/kota, NIK, nama, tempat & tanggal lahir, jenis kelamin, gol. darah, alamat, RT/RW, kel/desa, kecamatan, agama, status perkawinan, pekerjaan, kewarganegaraan, berlaku hingga). Field yang tidak terbaca dari gambar (mis. tanggal lahir) diturunkan dari NIK dan dicatat di `fields.inferredFromNik`.
 - `ic` — MyKad Malaysia (Nomor IC, Jantina, Tarikh Lahir & Tempat Lahir otomatis dari nomor IC, Nama, Alamat, Poskod, Negeri, Agama).
 - `passport` — Paspor: Machine-Readable Zone (MRZ) digabung dengan zona visual (nama lengkap, tempat lahir, tanggal terbit, kantor penerbit, NIK). `fields.mrzValid` menunjukkan apakah check digit MRZ valid.
-- `struk` — Struk belanja / kuitansi (Tanggal transaksi dan Total nominal).
+- `struk` — Struk belanja / kuitansi (merchant, tanggal & jam, daftar item, subtotal, diskon, pajak, total, bayar, kembalian, metode pembayaran).
 
 ## Lisensi
 
