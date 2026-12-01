@@ -96,7 +96,7 @@ class VerificationController extends Controller
 ## Tipe Dokumen yang Didukung
 
 - `ktp` — Kartu Tanda Penduduk Indonesia (provinsi, kabupaten/kota, NIK, nama, tempat & tanggal lahir, jenis kelamin, gol. darah, alamat, RT/RW, kel/desa, kecamatan, agama, status perkawinan, pekerjaan, kewarganegaraan, berlaku hingga). Field yang tidak terbaca dari gambar (mis. tanggal lahir) diturunkan dari NIK dan dicatat di `fields.inferredFromNik`.
-- `ic` — MyKad Malaysia (Nomor IC, Jantina/Gender otomatis, Agama, Alamat).
+- `ic` — MyKad Malaysia (Nomor IC, Jantina, Tarikh Lahir & Tempat Lahir otomatis dari nomor IC, Nama, Alamat, Poskod, Negeri, Agama).
 - `passport` — Standar Machine-Readable Zone (MRZ) Paspor internasional.
 - `struk` — Struk belanja / kuitansi (Tanggal transaksi dan Total nominal).
 

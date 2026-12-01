@@ -108,7 +108,7 @@ With `type` set, the response also includes `type` and a `fields` object with wh
 | `type` | Fields | Notes |
 |---|---|---|
 | `ktp` | provinsi, kabupatenKota, nik, nama, tempatLahir, tanggalLahir, tempatTglLahir, jenisKelamin, golDarah, alamat, rtRw, kelDesa, kecamatan, agama, statusPerkawinan, pekerjaan, kewarganegaraan, berlakuHingga | Images are preprocessed (grayscale, upscale, contrast) and read with the Indonesian model only. Labels are matched fuzzily and values snapped to known options. Birth date / gender missing from the OCR are derived from the NIK and listed in `inferredFromNik`. Still best with sharp, well-lit photos |
-| `ic` | icNumber, jantina, warganegara, agama, nama, alamat | IC number is reliable (pattern-matched); nama/alamat are best-effort since MyKad has no field labels |
+| `ic` | icNumber, jantina, tarikhLahir, tempatLahir, warganegara, agama, nama, alamat, poskod, negeri | Images are preprocessed and read in a layout-aware mode. IC number is pattern-matched (tolerates lost dashes); `jantina`, `tarikhLahir` and `tempatLahir` are derived from it. nama/alamat are best-effort since MyKad has no field labels: name = lines under the number, address = the lines after the gap |
 | `passport` | countryCode, surname, givenNames, passportNumber, nationality, dateOfBirth, sex, expiryDate | Parsed from the MRZ (machine-readable zone), not the visual fields — much more OCR-reliable |
 | `struk` | date, total | Intentionally limited — line-item parsing varies too much per merchant to generalize with regex |
 

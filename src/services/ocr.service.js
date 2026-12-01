@@ -4,28 +4,35 @@ import sharp from "sharp";
 
 const CACHE_PATH = process.env.TESSDATA_CACHE_PATH || "./.cache/tesseract";
 
-const DEFAULT_LANGS = "eng+ind+msa";
-// Indonesian ID cards only need Indonesian; extra languages make Tesseract "correct" words wrongly.
-const KTP_LANGS = "ind";
+// ID cards (photo + label/value columns on a tinted, patterned background) are read with their
+// own language set and page-segmentation mode, on a preprocessed image. Only the language the card
+// is actually printed in is loaded: extra languages make Tesseract "correct" words wrongly.
+//
+// tesseract.js defaults to PSM 6 (one uniform block), which mixes up the columns and the photo.
+// PSM 4 (single column, variable sizes) keeps each printed line intact.
+const DEFAULT_PROFILE = { langs: "eng+ind+msa" };
+const PROFILES = {
+  ktp: { langs: "ind", psm: "4", preprocess: true },
+  ic: { langs: "eng+msa", psm: "4", preprocess: true },
+};
+
+const profileFor = (documentType) => PROFILES[documentType] || DEFAULT_PROFILE;
 
 const workers = new Map();
 
-async function createConfiguredWorker(langs) {
+async function createConfiguredWorker({ langs, psm }) {
   const worker = await createWorker(langs, 1, { cachePath: CACHE_PATH });
-  if (langs === KTP_LANGS) {
-    // tesseract.js defaults to PSM 6 (one uniform block), which mixes up the label/value
-    // columns and the photo on an ID card. PSM 4 (single column, variable sizes) keeps lines intact.
-    await worker.setParameters({ tessedit_pageseg_mode: "4" });
-  }
+  if (psm) await worker.setParameters({ tessedit_pageseg_mode: psm });
   return worker;
 }
 
-function getWorker(langs = DEFAULT_LANGS) {
-  if (!workers.has(langs)) {
+function getWorker(profile) {
+  const key = `${profile.langs}|${profile.psm || ""}`;
+  if (!workers.has(key)) {
     mkdirSync(CACHE_PATH, { recursive: true });
-    workers.set(langs, createConfiguredWorker(langs));
+    workers.set(key, createConfiguredWorker(profile));
   }
-  return workers.get(langs);
+  return workers.get(key);
 }
 
 // Cards are photographed small and on busy backgrounds (guilloche pattern, hologram).
@@ -68,9 +75,9 @@ function deduplicateOverlap(text) {
 }
 
 export async function recognizeText(imageBuffer, { documentType } = {}) {
-  const isKtp = documentType === "ktp";
-  const worker = await getWorker(isKtp ? KTP_LANGS : DEFAULT_LANGS);
-  if (isKtp) imageBuffer = await preprocessIdCard(imageBuffer);
+  const profile = profileFor(documentType);
+  const worker = await getWorker(profile);
+  if (profile.preprocess) imageBuffer = await preprocessIdCard(imageBuffer);
 
   let metadata = null;
   try {

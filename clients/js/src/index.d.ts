@@ -53,10 +53,16 @@ export interface KtpFields {
 export interface MyKadIcFields {
   icNumber?: string;
   jantina?: 'LELAKI' | 'PEREMPUAN';
+  /** Derived from the IC number, format DD-MM-YYYY */
+  tarikhLahir?: string;
+  /** Derived from the IC number's place-of-birth code (state only) */
+  tempatLahir?: string;
   warganegara?: string;
   agama?: string;
   nama?: string;
   alamat?: string;
+  poskod?: string;
+  negeri?: string;
   [key: string]: any;
 }
 

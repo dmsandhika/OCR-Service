@@ -38,4 +38,63 @@ ISLAM
     assert.equal(result.jantina, "PEREMPUAN");
     assert.equal(result.nama, "SITI NURHALIZA BINTI AHMAD");
   });
+  it("should parse a real MyKad scan where name and address come below the IC number", () => {
+    const rawText = [
+      "KAD PENGENALAN TN",
+      "",
+      "MALAYSIA |",
+      "550106-12-5821",
+      "",
+      "MyKad",
+      "",
+      "ROWAN SEBASTIAN",
+      "ATKINSON",
+      "",
+      "GDW KAMPUNG BAYANGAN",
+      "",
+      "80000 KENINGAU WARGANEGARA",
+      "SABAH KHUNSA",
+    ].join("\n");
+
+    assert.deepEqual(parseIc(rawText), {
+      icNumber: "550106-12-5821",
+      jantina: "LELAKI",
+      tarikhLahir: "06-01-1955",
+      tempatLahir: "SABAH",
+      warganegara: "WARGANEGARA",
+      nama: "ROWAN SEBASTIAN ATKINSON",
+      alamat: "GDW KAMPUNG BAYANGAN, 80000 KENINGAU, SABAH",
+      poskod: "80000",
+      negeri: "SABAH",
+    });
+  });
+
+  it("should not let OCR junk lines leak into the name or address", () => {
+    const rawText = [
+      "OEE ae aa TA",
+      "Cea: aii i A",
+      "KAD PENGENALAN",
+      "MALAYSIA | Medi S<",
+      "550106-12-5821",
+      "| alc",
+      "—",
+      "ROWAN SEBASTIAN Ng",
+      "ATKINSON NX",
+      "ES",
+      "GDW KAMPUNG BAYANGAN rT aa",
+      "80000 KENINGAU KHUNSA",
+    ].join("\n");
+
+    const result = parseIc(rawText);
+
+    assert.equal(result.icNumber, "550106-12-5821");
+    assert.ok(result.nama.startsWith("ROWAN SEBASTIAN ATKINSON"));
+    assert.equal(result.alamat, "GDW KAMPUNG BAYANGAN, 80000 KENINGAU");
+    assert.ok(!/MALAYSIA|Medi|alc/.test(`${result.nama} ${result.alamat}`));
+  });
+
+  it("should tolerate a lost dash in the IC number", () => {
+    const result = parseIc("MOHD ALI BIN ABU\n9005121455\u200b31\nNO 1 JALAN BARU".replace("\u200b", ""));
+    assert.equal(result.icNumber, "900512-14-5531");
+  });
 });
