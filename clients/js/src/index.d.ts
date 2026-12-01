@@ -24,15 +24,29 @@ export interface LandingPageFields {
 }
 
 export interface KtpFields {
+  provinsi?: string;
+  kabupatenKota?: string;
   nik?: string;
   nama?: string;
+  tempatLahir?: string;
+  /** Format DD-MM-YYYY */
+  tanggalLahir?: string;
   tempatTglLahir?: string;
   jenisKelamin?: 'LAKI-LAKI' | 'PEREMPUAN';
+  /** `-` when the card has no blood type */
+  golDarah?: 'A' | 'B' | 'AB' | 'O' | '-';
   alamat?: string;
+  /** Format 000/000 */
+  rtRw?: string;
+  kelDesa?: string;
+  kecamatan?: string;
   agama?: string;
   statusPerkawinan?: string;
   pekerjaan?: string;
   kewarganegaraan?: string;
+  berlakuHingga?: string;
+  /** Fields that were not readable from the image and were derived from the NIK (e.g. `tanggalLahir`, `jenisKelamin`). */
+  inferredFromNik?: string[];
   [key: string]: any;
 }
 

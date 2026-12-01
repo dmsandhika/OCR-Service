@@ -38,7 +38,11 @@ const result = await client.scan(imageBuffer, { type: 'ktp' });
 
 console.log('NIK:', result.fields?.nik);
 console.log('Nama:', result.fields?.nama);
+console.log('TTL:', result.fields?.tempatTglLahir);
+console.log('RT/RW:', result.fields?.rtRw, '| Kec:', result.fields?.kecamatan);
 console.log('Confidence:', result.confidence);
+// Field yang tidak terbaca dari gambar tapi diturunkan dari NIK (mis. tanggal lahir):
+console.log('Diturunkan dari NIK:', result.fields?.inferredFromNik);
 
 // Scan Screenshot Landing Page (Otomatis deteksi CTA, Harga, Kontak, Headline)
 const lpBuffer = await fs.readFile('./landing-page-full.png');
