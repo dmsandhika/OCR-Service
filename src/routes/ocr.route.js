@@ -183,7 +183,7 @@ export default async function ocrRoutes(fastify) {
       }
 
       try {
-        const result = await recognizeText(buffer);
+        const result = await recognizeText(buffer, { documentType });
         request.log.info({ platform: request.platform, documentType }, "OCR request completed");
 
         if (documentType) {
@@ -242,7 +242,7 @@ export default async function ocrRoutes(fastify) {
         }
 
         try {
-          const res = await recognizeText(buffer);
+          const res = await recognizeText(buffer, { documentType });
           let itemResult = { filename, ...res };
           if (documentType) {
             const fields = DOCUMENT_PARSERS[documentType](res.text);
