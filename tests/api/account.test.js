@@ -166,6 +166,34 @@ describe("self-service API keys", () => {
     assert.equal((await issue(app, cookie, { origin: "https://ocr.example.com" })).statusCode, 200);
   });
 
+  it("lets users delete their account: key dies, cookie is cleared, data is gone, quota is not reset", async () => {
+    const { app, accountsPath } = await withGithub();
+    const { cookie } = await signIn(app);
+    const { key } = (await issue(app, cookie)).json();
+    await scan(app, { key }); // 1 scan used
+
+    const res = await app.inject({ method: "DELETE", url: "/account", headers: { cookie } });
+    assert.deepEqual(res.json(), { deleted: true });
+    assert.equal(res.cookies.find((c) => c.name === "ocr_session").maxAge, 0);
+    assert.equal((await scan(app, { key })).statusCode, 401);
+    assert.equal((await me(app, cookie)).loggedIn, false); // even the old cookie no longer works
+    assert.doesNotMatch(readFileSync(accountsPath, "utf-8"), /octocat|4242/);
+
+    // Signing up again must not hand out a fresh quota.
+    const again = await signIn(app);
+    const fresh = (await issue(app, again.cookie)).json().key;
+    assert.equal((await scan(app, { key: fresh })).headers["x-quota-hourly-remaining"], "48");
+  });
+
+  it("refuses deletion without a session or from another origin", async () => {
+    const { app } = await withGithub();
+    const { cookie } = await signIn(app);
+    assert.equal((await app.inject({ method: "DELETE", url: "/account" })).statusCode, 401);
+    const cross = await app.inject({ method: "DELETE", url: "/account", headers: { cookie, origin: "https://evil.example" } });
+    assert.equal(cross.statusCode, 403);
+    assert.equal((await me(app, cookie)).loggedIn, true);
+  });
+
   it("keeps admin-issued keys working next to self-service ones", async () => {
     const { app } = await withGithub();
     assert.equal((await scan(app, { key: KEY })).statusCode, 200);

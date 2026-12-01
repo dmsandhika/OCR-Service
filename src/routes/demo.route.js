@@ -10,11 +10,28 @@ import { DOCUMENT_PARSERS } from "../parsers/index.js";
 
 const PUBLIC_DIR = new URL("../../public/", import.meta.url);
 const ASSETS = {
-  "/": { file: "index.html", type: "text/html; charset=utf-8" },
+  "/": { file: "index.html", type: "text/html; charset=utf-8", page: true },
+  "/privacy": { file: "privacy.html", type: "text/html; charset=utf-8", page: true, template: true },
   "/demo.css": { file: "demo.css", type: "text/css; charset=utf-8" },
   "/demo.js": { file: "demo.js", type: "text/javascript; charset=utf-8" },
   "/demo-logic.js": { file: "demo-logic.js", type: "text/javascript; charset=utf-8" },
 };
+
+const escapeHtml = (value) =>
+  String(value).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
+
+// Fills in who runs the service and how to reach them. Values come from the environment and are
+// escaped; with nothing configured the policy still reads correctly (generic name, issues link).
+function renderPolicy(html, config) {
+  const { operator, email, logRetentionDays } = config.privacy;
+  const contact = email
+    ? `<a href="mailto:${escapeHtml(email)}">${escapeHtml(email)}</a>`
+    : `<a href="${escapeHtml(config.demo.contactUrl)}" rel="noopener">${escapeHtml(config.demo.contactUrl)}</a>`;
+  return html
+    .replaceAll("{{OPERATOR}}", escapeHtml(operator || "pengelola layanan ini"))
+    .replaceAll("{{CONTACT_HTML}}", contact)
+    .replaceAll("{{LOG_DAYS}}", String(logRetentionDays));
+}
 
 const DEMO_TYPES = Object.keys(DOCUMENT_PARSERS).filter((type) => type !== "landing_page");
 const DEMO_QUOTA_ID = "__demo__";
@@ -41,13 +58,17 @@ export default async function demoRoutes(fastify, { recognize, quota, config, ve
   }
 
   const assets = Object.fromEntries(
-    Object.entries(ASSETS).map(([url, { file, type }]) => [url, { type, body: readFileSync(new URL(file, PUBLIC_DIR)) }])
+    Object.entries(ASSETS).map(([url, { file, type, page, template }]) => {
+      let body = readFileSync(new URL(file, PUBLIC_DIR));
+      if (template) body = Buffer.from(renderPolicy(body.toString("utf-8"), config));
+      return [url, { type, body, page }];
+    })
   );
 
   for (const [url, asset] of Object.entries(assets)) {
     fastify.get(url, { schema: { hide: true } }, async (request, reply) => {
       reply.header("Content-Type", asset.type).header("Cache-Control", "public, max-age=300");
-      if (url === "/") reply.header("Content-Security-Policy", CSP).header("X-Frame-Options", "DENY");
+      if (asset.page) reply.header("Content-Security-Policy", CSP).header("X-Frame-Options", "DENY");
       return reply.send(asset.body);
     });
   }

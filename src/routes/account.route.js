@@ -9,6 +9,7 @@ import { createSigner, parseCookies, serializeCookie } from "../services/session
 //   GET  /account/me             who am I, key prefix, remaining quota (never the key itself)
 //   POST /account/key            create / rotate the key (the plaintext is returned once)
 //   DELETE /account/key          revoke it
+//   DELETE /account              delete the account and everything stored about it
 //
 // The login is only used to learn the GitHub user id: the OAuth token is used for one /user call
 // and revoked. Quotas belong to the account, so rotating a key never resets usage.
@@ -171,6 +172,17 @@ export default async function accountRoutes(fastify, { accounts, quota, config, 
       return reply.code(403).send({ error: "Akun ini tidak dapat membuat key" });
     }
     return { key: issued.key, prefix: issued.prefix };
+  });
+
+  // Self-service erasure: everything stored about the account is deleted and the cookie cleared.
+  fastify.delete("/account", route(keyLimiter), async (request, reply) => {
+    const account = currentAccount(request);
+    if (!account) return reply.code(401).send({ error: "Silakan masuk terlebih dahulu" });
+    if (!sameOrigin(request)) return reply.code(403).send({ error: "Origin tidak valid" });
+
+    accounts.deleteAccount(account.githubId);
+    reply.header("Set-Cookie", serializeCookie(SESSION_COOKIE, "", { maxAge: 0, secure: isSecure(request) }));
+    return { deleted: true };
   });
 
   fastify.delete("/account/key", route(keyLimiter), async (request, reply) => {

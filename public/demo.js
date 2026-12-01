@@ -63,8 +63,10 @@ function loadTurnstile(siteKey) {
 
 function updateButton() {
   const needsCaptcha = Boolean(state.config?.turnstileSiteKey);
-  $("scan-btn").disabled = !state.file || (needsCaptcha && !state.captchaToken);
+  // Face photos on ID documents are biometric data: scanning needs explicit consent.
+  $("scan-btn").disabled = !state.file || !$("consent").checked || (needsCaptcha && !state.captchaToken);
 }
+$("consent").addEventListener("change", updateButton);
 
 function pickFile(file) {
   if (!file) return;
@@ -310,6 +312,15 @@ $("key-revoke").addEventListener("click", async () => {
   if (!confirm("Cabut key ini? Aplikasi yang memakainya akan berhenti berfungsi.")) return;
   keyError("");
   const { res, data } = await api("DELETE", "/account/key");
+  if (!res.ok) return keyError(errorMessage(res.status, data));
+  $("key-new").hidden = true;
+  $("key-value").textContent = "";
+  await refreshAccount();
+});
+$("account-delete").addEventListener("click", async () => {
+  if (!confirm("Hapus akunmu? Data akun dan API key akan dihapus permanen, dan aplikasi yang memakai key itu akan berhenti berfungsi.")) return;
+  keyError("");
+  const { res, data } = await api("DELETE", "/account");
   if (!res.ok) return keyError(errorMessage(res.status, data));
   $("key-new").hidden = true;
   $("key-value").textContent = "";

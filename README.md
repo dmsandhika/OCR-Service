@@ -110,6 +110,25 @@ X-Quota-Monthly-Limit: 3000   X-Quota-Monthly-Remaining: 2999
 
 Counters live in `USAGE_PATH` and survive restarts. They are kept in one process, so run a **single instance** (or move the counters to a shared store before scaling out).
 
+### Privacy policy (`/privacy`)
+
+The landing page links to a privacy policy written for what this code actually does: images and OCR results are never stored, what *is* stored (account, key hash, usage counters, logs) and for how long, cookies, third parties (GitHub, optionally Cloudflare Turnstile), and the user's rights. A test checks that the policy keeps mentioning the facts it relies on (no-store, cookie names, hashing, ...), so it cannot silently drift from the code.
+
+**Before going public, set these** — the policy names who runs the service and how to reach them:
+
+| Variable | Default | |
+|---|---|---|
+| `OPERATOR_NAME` | "pengelola layanan ini" | Your name or company, as the data controller |
+| `PRIVACY_EMAIL` | *(unset: points to `CONTACT_URL`)* | Where data requests go. In production the server logs a warning while this is unset |
+| `LOG_RETENTION_DAYS` | `30` | The retention period the policy states for server logs |
+
+The policy is only true if the deployment matches it:
+
+- **Log retention:** `LOG_RETENTION_DAYS` is a statement, not a setting that deletes anything. Make it real: the bundled `docker-compose.yml` rotates container logs by size; also check logs kept by your reverse proxy (Caddy/Nginx access logs contain client IPs) and your host.
+- **HTTPS everywhere** (the policy and the cookies assume it).
+- The landing-page demo asks for explicit consent before scanning, since faces on ID documents are biometric data. Users can delete their own account from the API-key section (`DELETE /account`), which removes the login, GitHub id and key hash; usage counters (numbers only) are kept until the month ends so that signing up again cannot reset a quota.
+- The text describes the service's technical practices; it is **not legal advice**. Have it reviewed against the rules that apply to you (e.g. UU PDP No. 27/2022 in Indonesia, GDPR for EU users). Edit `public/privacy.html` to adapt it, and update the date at the top.
+
 ### Landing page and public demo
 
 `GET /` serves a landing page with a "try it" demo: pick a document type, upload a photo, see the parsed fields, confidence, raw text and JSON. It is a single static page (no build step, files in `public/`) with a strict Content-Security-Policy — no inline scripts or styles.
@@ -150,6 +169,8 @@ Instead of creating every key by hand, visitors can sign in with GitHub on the l
 - Quota belongs to the **account**, not the key, so rotating a key never resets usage. New accounts get the default quota (`QUOTA_*`).
 - GitHub is only asked who the visitor is: the OAuth token is used for a single `/user` call and revoked straight away, and no email address is requested or stored.
 - The login cookie is signed, `HttpOnly`, `SameSite=Lax` and `Secure` on https; the OAuth `state` is bound to the browser; key management also checks the `Origin` header.
+
+**Users can delete their own account** from the API-key section of the page (login, GitHub id and key hash are removed; usage counters, which are only numbers, stay until the end of the month so that re-registering cannot reset a quota).
 
 **Admin** (while the server is stopped, edit `data/accounts.json`): give an account its own limits with `"hourlyLimit"` / `"dailyLimit"` / `"monthlyLimit"` (`null` = unlimited) or block it with `"disabled": true` — a blocked account's key stops working and it cannot sign in.
 

@@ -66,6 +66,14 @@ export function loadConfig(env = process.env) {
       repoUrl: env.REPO_URL || "https://github.com/dmsandhika/OCR-Service",
     },
 
+    // Shown on /privacy. Set these before going public: the policy names who runs the service and
+    // how to reach them.
+    privacy: {
+      operator: env.OPERATOR_NAME || "",
+      email: env.PRIVACY_EMAIL || "",
+      logRetentionDays: int(env.LOG_RETENTION_DAYS, 30),
+    },
+
     // Self-service API keys: "Sign in with GitHub" -> one key per account. Needs a GitHub OAuth App
     // (client id + secret). Without them the feature is off and keys are issued with `generate-key`.
     github: {

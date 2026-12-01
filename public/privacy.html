@@ -1,0 +1,162 @@
+<!doctype html>
+<html lang="id">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Kebijakan Privasi — OCR Service</title>
+  <meta name="description" content="Bagaimana OCR Service memproses gambar dokumen dan data akunmu: apa yang disimpan, apa yang tidak, dan hak-hakmu.">
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%232557d6'/%3E%3Cpath d='M18 22h28M18 32h28M18 42h16' stroke='white' stroke-width='5' stroke-linecap='round'/%3E%3C/svg%3E">
+  <link rel="stylesheet" href="/demo.css">
+</head>
+<body>
+  <header class="nav">
+    <div class="wrap nav-inner">
+      <a class="brand" href="/">OCR<span>Service</span></a>
+      <nav aria-label="Navigasi utama">
+        <a href="/#demo">Coba</a>
+        <a href="/#akun">API key</a>
+        <a href="/docs">Dokumentasi API</a>
+      </nav>
+    </div>
+  </header>
+
+  <main class="wrap prose">
+    <h1>Kebijakan Privasi</h1>
+    <p class="muted">Terakhir diperbarui: 1 Desember 2026</p>
+
+    <p class="summary-lead">Layanan ini membaca teks dari foto dokumen (KTP, paspor, MyKad, struk). Karena dokumen identitas adalah data pribadi, kebijakan ini dibuat singkat dan konkret: apa yang kami proses, apa yang kami simpan, dan apa yang tidak.</p>
+
+    <section class="callout" aria-labelledby="ringkas">
+      <h2 id="ringkas">Ringkasan</h2>
+      <ul>
+        <li><strong>Gambar dokumen dan hasil OCR tidak disimpan.</strong> Keduanya hanya ada di memori selama permintaanmu diproses, lalu dibuang.</li>
+        <li>Kami <strong>tidak menjual</strong> data, tidak memasang iklan, tidak membuat profil pengguna, dan tidak memakai gambarmu untuk melatih model apa pun.</li>
+        <li>Kami <strong>tidak meminta atau menyimpan alamat email</strong>. Untuk membuat API key kamu masuk dengan GitHub; yang kami simpan hanya nomor akun dan username GitHub-mu.</li>
+        <li>Situs ini <strong>tidak memakai cookie pelacak, analitik, atau iklan</strong>. Satu-satunya cookie adalah cookie masuk (login) yang diperlukan agar fitur API key berjalan.</li>
+        <li>Kamu bisa <strong>menghapus akunmu sendiri</strong> kapan saja dari halaman API key.</li>
+      </ul>
+    </section>
+
+    <h2>1. Siapa yang mengelola layanan ini</h2>
+    <p>Layanan ini dikelola oleh <strong>{{OPERATOR}}</strong> ("kami"). Pertanyaan, permintaan terkait data pribadi, atau laporan masalah privasi: {{CONTACT_HTML}}.</p>
+
+    <h2>2. Data apa yang kami proses</h2>
+    <div class="table-wrap">
+      <table>
+        <thead>
+          <tr><th>Data</th><th>Untuk apa</th><th>Disimpan?</th></tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td><strong>Gambar dokumen</strong> yang kamu unggah (di demo atau lewat API), termasuk foto wajah dan nomor identitas yang tampak di dalamnya</td>
+            <td>Menghasilkan hasil OCR untukmu</td>
+            <td><strong>Tidak.</strong> Hanya di memori selama permintaan diproses. Tidak ditulis ke disk dan tidak dibagikan.</td>
+          </tr>
+          <tr>
+            <td><strong>Hasil OCR</strong> (teks dan field seperti NIK, nama, tanggal lahir)</td>
+            <td>Dikirim kembali kepadamu sebagai respons</td>
+            <td><strong>Tidak.</strong> Respons ditandai <code>Cache-Control: no-store</code> agar tidak disimpan browser atau proxy.</td>
+          </tr>
+          <tr>
+            <td><strong>Data akun</strong> (jika kamu masuk dengan GitHub): nomor akun GitHub, username, tanggal akun GitHub dibuat, waktu pembuatan API key</td>
+            <td>Mengenali pemilik API key, menegakkan kuota, dan mencegah penyalahgunaan (misalnya akun yang baru dibuat)</td>
+            <td>Ya, sampai kamu menghapus akunmu.</td>
+          </tr>
+          <tr>
+            <td><strong>API key</strong></td>
+            <td>Mengautentikasi permintaan API</td>
+            <td>Hanya <strong>hash</strong>-nya (dan 8 karakter awal untuk membantumu mengenali key). Key utuh ditampilkan satu kali dan tidak dapat kami lihat lagi.</td>
+          </tr>
+          <tr>
+            <td><strong>Penghitung pemakaian</strong> (jumlah scan per jam, hari, bulan untuk satu key/akun)</td>
+            <td>Menegakkan kuota gratis</td>
+            <td>Ya, berupa angka saja. Dihapus otomatis pada pergantian bulan.</td>
+          </tr>
+          <tr>
+            <td><strong>Alamat IP</strong> dan data teknis permintaan (waktu, alamat endpoint, kode status, jenis dokumen yang dipilih, nama platform atau nomor akun API key)</td>
+            <td>Membatasi laju permintaan, mencegah penyalahgunaan, dan menyelidiki gangguan</td>
+            <td>Pembatas laju hanya menyimpannya di memori. Log server menyimpannya paling lama <strong>{{LOG_DAYS}} hari</strong>. Log <strong>tidak</strong> memuat isi gambar atau teks hasil OCR.</td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+
+    <h2>3. Cookie dan penyimpanan di browser</h2>
+    <p>Kami hanya memakai cookie yang diperlukan agar fitur berjalan. Tidak ada cookie analitik, iklan, atau pelacak, dan halaman ini tidak menyimpan apa pun di <em>localStorage</em>.</p>
+    <div class="table-wrap">
+      <table>
+        <thead><tr><th>Cookie</th><th>Fungsi</th><th>Masa berlaku</th></tr></thead>
+        <tbody>
+          <tr><td><code>ocr_session</code></td><td>Menandai bahwa kamu sudah masuk (ditandatangani, <em>HttpOnly</em>, <em>SameSite=Lax</em>, dan <em>Secure</em> di HTTPS)</td><td>7 hari, atau sampai kamu keluar</td></tr>
+          <tr><td><code>ocr_oauth</code></td><td>Mengamankan proses masuk dengan GitHub dari pemalsuan permintaan</td><td>10 menit</td></tr>
+        </tbody>
+      </table>
+    </div>
+
+    <h2>4. Pihak lain yang terlibat</h2>
+    <ul>
+      <li><strong>GitHub</strong> — hanya jika kamu memilih "Masuk dengan GitHub". Kami meminta GitHub memberi tahu siapa kamu (nomor akun, username, tanggal akun dibuat), tanpa izin tambahan. Token yang diberikan hanya dipakai satu kali, tidak kami simpan, dan langsung kami minta GitHub untuk mencabutnya. Pemrosesan di sisi GitHub tunduk pada kebijakan privasi GitHub.</li>
+      <li><strong>Cloudflare Turnstile</strong> — halaman demo dapat memakai captcha ini untuk menahan bot. Jika aktif, Cloudflare menerima alamat IP dan sinyal browsermu untuk memeriksa bahwa kamu manusia, sesuai kebijakan privasi Cloudflare.</li>
+      <li><strong>Penyedia infrastruktur</strong> (server dan jaringan) tempat layanan ini berjalan. Mereka dapat memproses lalu lintas jaringan sebagai bagian dari menjalankan server, tetapi gambar tidak disimpan oleh layanan ini.</li>
+    </ul>
+    <p>Penyedia di atas dapat berada di luar Indonesia, sehingga data teknis (seperti alamat IP) dapat diproses di luar negeri.</p>
+    <p>Kami tidak memakai layanan analitik, pelacak iklan, font eksternal, atau pustaka pihak ketiga di halaman ini.</p>
+
+    <h2>5. Peran kami dan tanggung jawab pengguna API</h2>
+    <ul>
+      <li><strong>Pengunjung demo:</strong> kamu mengunggah dokumen sendiri (atau yang kamu berwenang memprosesnya), dan dengan mencentang kotak persetujuan di halaman demo kamu menyetujui pemrosesan seperti dijelaskan di sini. Foto wajah pada dokumen termasuk data biometrik; karena itu persetujuan diminta secara eksplisit. Jangan mengunggah dokumen orang lain tanpa izin mereka.</li>
+      <li><strong>Pengembang yang memakai API/SDK:</strong> dokumen yang kamu kirim biasanya milik pengguna aplikasimu. Dalam hal itu <strong>kamulah yang menentukan tujuan pemrosesan</strong> (pengendali data), dan kami bertindak sebagai pemroses yang menjalankan OCR atas permintaanmu. Kamu bertanggung jawab memiliki dasar hukum yang sah (misalnya persetujuan pengguna akhirmu), memberi tahu mereka, dan mematuhi hukum yang berlaku, termasuk UU No. 27 Tahun 2022 tentang Pelindungan Data Pribadi.</li>
+      <li>Layanan ini tidak boleh dipakai untuk memproses dokumen yang diperoleh secara melawan hukum.</li>
+    </ul>
+
+    <h2>6. Berapa lama data disimpan</h2>
+    <div class="table-wrap">
+      <table>
+        <thead><tr><th>Data</th><th>Lama penyimpanan</th></tr></thead>
+        <tbody>
+          <tr><td>Gambar dokumen dan hasil OCR</td><td>Tidak disimpan (hanya selama permintaan diproses)</td></tr>
+          <tr><td>Data akun dan hash API key</td><td>Sampai kamu menghapus akun, atau sampai kamu meminta penghapusan lewat kontak di atas</td></tr>
+          <tr><td>Penghitung pemakaian</td><td>Dihapus otomatis pada pergantian bulan. Saat kamu menghapus akun, hitungan bulan berjalan tetap dipertahankan sampai akhir bulan agar kuota tidak bisa diulang dengan mendaftar ulang; hitungan itu hanya berupa angka</td></tr>
+          <tr><td>Log server</td><td>Paling lama {{LOG_DAYS}} hari</td></tr>
+        </tbody>
+      </table>
+    </div>
+
+    <h2>7. Keamanan</h2>
+    <ul>
+      <li>Gambar diproses di memori dan tidak ditulis ke penyimpanan.</li>
+      <li>API key disimpan sebagai hash (SHA-256), bukan teks asli.</li>
+      <li>Cookie masuk ditandatangani dan tidak dapat dibaca oleh JavaScript.</li>
+      <li>Unggahan diperiksa isi file-nya, dibatasi ukurannya, dan setiap key, akun, serta pengunjung dibatasi lajunya untuk mencegah penyalahgunaan.</li>
+      <li>Respons yang memuat data pribadi tidak boleh disimpan oleh cache.</li>
+    </ul>
+    <p>Tidak ada sistem yang sepenuhnya bebas risiko. Jika kami mengetahui adanya kebocoran data pribadi yang berdampak padamu, kami akan memberi tahu pihak yang terdampak sesuai ketentuan yang berlaku.</p>
+
+    <h2>8. Hak-hakmu</h2>
+    <p>Sesuai hukum pelindungan data pribadi yang berlaku (termasuk UU No. 27 Tahun 2022, dan jika relevan GDPR), kamu berhak untuk:</p>
+    <ul>
+      <li>mengetahui data apa yang kami simpan tentangmu dan memperoleh salinannya;</li>
+      <li>memperbaiki data yang tidak akurat;</li>
+      <li>meminta data dihapus. <strong>Untuk data akun, kamu bisa melakukannya sendiri</strong>: masuk di <a href="/#akun">halaman API key</a>, lalu pilih "Hapus akun saya". Semua data akun (nomor akun GitHub, username, hash key) akan dihapus saat itu juga;</li>
+      <li>menarik persetujuan dan menolak atau membatasi pemrosesan;</li>
+      <li>mengajukan keberatan atau pengaduan.</li>
+    </ul>
+    <p>Karena gambar dan hasil OCR tidak kami simpan, tidak ada salinan gambarmu yang bisa kami berikan atau hapus. Untuk permintaan lainnya, hubungi: {{CONTACT_HTML}}. Kami akan menanggapi dalam waktu yang wajar.</p>
+
+    <h2>9. Anak-anak</h2>
+    <p>Layanan ini tidak ditujukan bagi anak-anak, dan kami tidak dengan sengaja mengumpulkan data dari anak di bawah umur. Pengembang yang mengirim dokumen anak lewat API bertanggung jawab atas persetujuan orang tua atau walinya.</p>
+
+    <h2>10. Perubahan kebijakan</h2>
+    <p>Jika kami mengubah kebijakan ini secara berarti, tanggal "terakhir diperbarui" di atas akan berubah, dan untuk perubahan yang memengaruhi cara kami memproses gambar kami akan menyatakannya jelas di halaman utama.</p>
+
+    <p class="muted small">Dokumen ini menjelaskan praktik teknis layanan dan bukan nasihat hukum.</p>
+  </main>
+
+  <footer class="foot">
+    <div class="wrap">
+      <span>OCR Service · MIT License</span>
+      <span><a href="/">Beranda</a> · <a href="/docs">API docs</a></span>
+    </div>
+  </footer>
+</body>
+</html>

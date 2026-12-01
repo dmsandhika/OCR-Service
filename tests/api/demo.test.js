@@ -65,6 +65,56 @@ describe("landing page", () => {
   });
 });
 
+describe("privacy policy", () => {
+  it("is served with the same strict CSP and has no unreplaced placeholders", async () => {
+    const { app } = await makeApp();
+    const res = await app.inject({ method: "GET", url: "/privacy" });
+
+    assert.equal(res.statusCode, 200);
+    assert.match(res.headers["content-type"], /text\/html/);
+    assert.match(res.headers["content-security-policy"], /script-src 'self'/);
+    assert.match(res.body, /Kebijakan Privasi/);
+    assert.doesNotMatch(res.body, /\{\{/);
+    assert.doesNotMatch(res.body, /<script/); // static page: nothing to execute
+    assert.doesNotMatch(res.body, /\sstyle=/);
+  });
+
+  it("names the operator and contact from the configuration, escaping them", async () => {
+    const { app } = await makeApp({
+      env: { OPERATOR_NAME: "PT Contoh <b>Maju</b>", PRIVACY_EMAIL: "privasi@contoh.id", LOG_RETENTION_DAYS: "14" },
+    });
+    const body = (await app.inject({ method: "GET", url: "/privacy" })).body;
+
+    assert.match(body, /PT Contoh &lt;b&gt;Maju&lt;\/b&gt;/); // no HTML injection through env values
+    assert.doesNotMatch(body, /<b>Maju/);
+    assert.match(body, /href="mailto:privasi@contoh\.id"/);
+    assert.match(body, /paling lama <strong>14 hari<\/strong>/);
+  });
+
+  it("falls back to the issues page when no email is configured", async () => {
+    const { app } = await makeApp();
+    const body = (await app.inject({ method: "GET", url: "/privacy" })).body;
+    assert.match(body, /pengelola layanan ini/);
+    assert.match(body, /github\.com\/dmsandhika\/OCR-Service\/issues/);
+  });
+
+  it("is linked from the landing page, which asks for consent before scanning", async () => {
+    const { app } = await makeApp();
+    const page = (await app.inject({ method: "GET", url: "/" })).body;
+    assert.match(page, /href="\/privacy"/);
+    assert.match(page, /id="consent" type="checkbox"/);
+    assert.match(page, /id="account-delete"/);
+  });
+
+  it("states only what the service really does (guards the claims against drift)", async () => {
+    const { app } = await makeApp();
+    const body = (await app.inject({ method: "GET", url: "/privacy" })).body;
+    for (const claim of ["tidak disimpan", "no-store", "ocr_session", "ocr_oauth", "SHA-256", "Turnstile", "Hapus akun saya"]) {
+      assert.ok(body.includes(claim), `policy should mention: ${claim}`);
+    }
+  });
+});
+
 describe("demo scan", () => {
   it("works without an API key and returns structured fields", async () => {
     const { app, quota } = await makeApp();

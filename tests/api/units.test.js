@@ -1,6 +1,6 @@
 import { describe, it } from "node:test";
 import assert from "node:assert/strict";
-import { mkdtempSync, writeFileSync } from "node:fs";
+import { mkdtempSync, readFileSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { createQuotaStore } from "../../src/services/quota.js";
@@ -57,6 +57,20 @@ describe("quota store", () => {
     const nextMonth = createQuotaStore({ path, now: at("2027-01-05T00:00:00Z") });
     assert.equal(nextMonth.check("k", limits, 1).ok, true);
     nextMonth.close();
+  });
+
+  it("drops last month's counters while running (not just at restart), and saves that", () => {
+    const path = join(mkdtempSync(join(tmpdir(), "ocr-usage-")), "usage.json");
+    let clock = "2026-12-31T23:00:00Z";
+    const quota = createQuotaStore({ path, now: () => new Date(clock) });
+    quota.consume("gh:7", 1);
+    quota.flush();
+    assert.match(readFileSync(path, "utf-8"), /gh:7/);
+
+    clock = "2027-01-01T00:00:05Z"; // new month, same process, user did not come back
+    quota.flush();
+    assert.doesNotMatch(readFileSync(path, "utf-8"), /gh:7/);
+    quota.close();
   });
 
   it("survives a corrupt usage file", () => {

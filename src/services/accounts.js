@@ -90,6 +90,18 @@ export function createAccountStore({ path, defaults, now = () => new Date() } = 
       return true;
     },
 
+    // Removes everything stored about the account (login, GitHub id, key hash, history). The
+    // account's usage counters are not touched here: they only hold counts, expire at the end of
+    // the month, and keeping them stops "delete and sign up again" from resetting the quota.
+    deleteAccount(githubId) {
+      const removed = accounts.delete(String(githubId));
+      if (removed) {
+        reindex();
+        save();
+      }
+      return removed;
+    },
+
     // For the API-key resolver: undefined for unknown keys and for disabled accounts.
     lookupKey(key) {
       if (typeof key !== "string" || !key) return undefined;

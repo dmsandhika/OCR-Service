@@ -26,7 +26,17 @@ services:
       - SESSION_SECRET=${SESSION_SECRET:-}
       - PUBLIC_URL=${PUBLIC_URL:-}
       - GITHUB_MIN_ACCOUNT_AGE_DAYS=${GITHUB_MIN_ACCOUNT_AGE_DAYS:-7}
+      - OPERATOR_NAME=${OPERATOR_NAME:-}
+      - PRIVACY_EMAIL=${PRIVACY_EMAIL:-}
+      - LOG_RETENTION_DAYS=${LOG_RETENTION_DAYS:-30}
     mem_limit: 1g
+    # Container logs contain client addresses; cap them so they do not pile up forever
+    # (rotates by size, so keep LOG_RETENTION_DAYS honest for your traffic).
+    logging:
+      driver: json-file
+      options:
+        max-size: "10m"
+        max-file: "5"
     volumes:
       - tessdata-cache:/app/.cache/tesseract
       - usage-data:/app/data

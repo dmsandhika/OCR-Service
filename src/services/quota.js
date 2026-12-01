@@ -60,8 +60,22 @@ export function createQuotaStore({ path, flushMs = 5000, now = () => new Date() 
     return u;
   }
 
+  // Counters from an earlier month are meaningless (every window has rolled over) and are personal
+  // usage data, so they are dropped as soon as the month changes, not only at the next restart.
+  function pruneStale() {
+    const currentMonth = stamps(now()).monthly;
+    for (const [id, u] of usage) {
+      if (u.month !== currentMonth) {
+        usage.delete(id);
+        dirty = true;
+      }
+    }
+  }
+
   function flush() {
-    if (!path || !dirty) return;
+    if (!path) return;
+    pruneStale();
+    if (!dirty) return;
     try {
       mkdirSync(dirname(path), { recursive: true });
       const tmp = `${path}.tmp`;

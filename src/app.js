@@ -126,5 +126,12 @@ export async function buildApp({
     async () => ({ status: "ok" })
   );
 
+  if (config.production && config.demo.enabled && !config.privacy.email) {
+    fastify.log.warn(
+      "PRIVACY_EMAIL is not set: /privacy tells visitors to use the issues page instead of an email address. " +
+        "Set PRIVACY_EMAIL (and OPERATOR_NAME) before going public."
+    );
+  }
+
   return fastify;
 }

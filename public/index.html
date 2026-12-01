@@ -59,6 +59,11 @@
             </div>
           </div>
 
+          <label class="consent" for="consent">
+            <input id="consent" type="checkbox">
+            <span>Saya mengunggah dokumen milikku sendiri (atau yang saya berwenang memprosesnya) dan menyetujui pemrosesannya sesuai <a href="/privacy">Kebijakan Privasi</a>, termasuk foto wajah pada dokumen.</span>
+          </label>
+
           <div id="captcha"></div>
 
           <button id="scan-btn" class="btn primary wide" type="submit" disabled>Scan dokumen</button>
@@ -141,6 +146,7 @@
             <button type="button" id="key-copy" class="btn">Salin key</button>
           </div>
           <p id="key-error" class="note bad" role="alert" hidden></p>
+          <p class="muted small">Ingin berhenti memakai layanan? <button type="button" id="account-delete" class="link danger">Hapus akun saya</button> — semua data akunmu dihapus. <a href="/privacy">Detail</a></p>
         </div>
       </div>
     </section>
@@ -163,6 +169,7 @@
         <li>Log server hanya mencatat jenis dokumen, bukan isi gambar atau teks hasil OCR.</li>
         <li>Respons tidak boleh di-cache oleh browser atau proxy (<code>Cache-Control: no-store</code>).</li>
         <li>KTP, paspor, dan IC adalah data pribadi. Untuk mencoba demo, sebaiknya pakai dokumen contoh atau milikmu sendiri.</li>
+        <li>Tidak ada cookie pelacak atau analitik, dan kami tidak meminta alamat email. Detail lengkap di <a href="/privacy">Kebijakan Privasi</a>.</li>
       </ul>
     </section>
   </main>
@@ -170,7 +177,7 @@
   <footer class="foot">
     <div class="wrap">
       <span>OCR Service · MIT License</span>
-      <span><a href="/docs">API docs</a> · <a id="repo-link-foot" href="#" rel="noopener">GitHub</a></span>
+      <span><a href="/privacy">Kebijakan Privasi</a> · <a href="/docs">API docs</a> · <a id="repo-link-foot" href="#" rel="noopener">GitHub</a></span>
     </div>
   </footer>
 
