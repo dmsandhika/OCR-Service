@@ -77,6 +77,28 @@ input.addEventListener('change', async (e) => {
 });
 ```
 
+## Kuota & Rate Limit
+
+Server membatasi pemakaian per API key (default **50 scan/jam, 300/hari, 3.000/bulan**; bisa berbeda per key). Saat batas tercapai server membalas `429` dan client melempar `OcrError`:
+
+```javascript
+import { OcrClient, OcrError } from '@dmsandhika/ocr-client';
+
+try {
+  await client.scan(imageBuffer, { type: 'ktp' });
+} catch (err) {
+  if (err instanceof OcrError && err.statusCode === 429) {
+    // err.responseBody -> { error, window: 'hourly' | 'daily' | 'monthly', limit, resetAt }
+    console.log(`Kuota ${err.responseBody.window} habis, reset ${err.responseBody.resetAt}`);
+  } else if (err instanceof OcrError && err.statusCode === 503) {
+    // server sedang sibuk, coba lagi beberapa detik lagi
+  }
+  throw err;
+}
+```
+
+Batas lain: ukuran file maksimal **8 MB**, bulk maksimal **5 file** per request.
+
 ## Lisensi
 
 [MIT](../../LICENSE)

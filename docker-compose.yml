@@ -6,10 +6,22 @@ services:
     environment:
       - PORT=3000
       - TESSDATA_CACHE_PATH=/app/.cache/tesseract
+      - USAGE_PATH=/app/data/usage.json
+      # Behind a reverse proxy (Caddy/Nginx): set TRUST_PROXY=true, and allow your front-end origin.
+      - TRUST_PROXY=${TRUST_PROXY:-false}
+      - CORS_ORIGINS=${CORS_ORIGINS:-}
+      - QUOTA_HOURLY=${QUOTA_HOURLY:-50}
+      - QUOTA_DAILY=${QUOTA_DAILY:-300}
+      - QUOTA_MONTHLY=${QUOTA_MONTHLY:-3000}
+    mem_limit: 1g
     volumes:
       - tessdata-cache:/app/.cache/tesseract
+      - usage-data:/app/data
+      # Read-only inside the container. Add/revoke keys by editing it on the host
+      # (`npm run generate-key`): the running server notices the change, no restart needed.
       - ./config/api-keys.json:/app/config/api-keys.json:ro
     restart: unless-stopped
 
 volumes:
   tessdata-cache:
+  usage-data:

@@ -93,6 +93,10 @@ class VerificationController extends Controller
 }
 ```
 
+## Kuota & Rate Limit
+
+Server membatasi pemakaian per API key (default **50 scan/jam, 300/hari, 3.000/bulan**; bisa berbeda per key). Saat batas tercapai server membalas HTTP `429` (dengan header `Retry-After`), dan client melempar exception. Ukuran file maksimal **8 MB**, bulk maksimal **5 file** per request. Tangani `429` dan `503` dengan mencoba lagi setelah jeda.
+
 ## Tipe Dokumen yang Didukung
 
 - `ktp` — Kartu Tanda Penduduk Indonesia (provinsi, kabupaten/kota, NIK, nama, tempat & tanggal lahir, jenis kelamin, gol. darah, alamat, RT/RW, kel/desa, kecamatan, agama, status perkawinan, pekerjaan, kewarganegaraan, berlaku hingga). Field yang tidak terbaca dari gambar (mis. tanggal lahir) diturunkan dari NIK dan dicatat di `fields.inferredFromNik`.

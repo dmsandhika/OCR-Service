@@ -1,22 +1,81 @@
-import { existsSync, readFileSync } from "node:fs";
+import { existsSync, readFileSync, statSync } from "node:fs";
 import crypto from "node:crypto";
 
-const CONFIG_PATH = process.env.API_KEYS_PATH || "./config/api-keys.json";
+export const hashKey = (key) => crypto.createHash("sha256").update(String(key)).digest("hex");
 
-function loadKeys() {
-  if (!existsSync(CONFIG_PATH)) {
-    const tempKey = crypto.randomBytes(24).toString("hex");
-    return { map: new Map([[tempKey, "temporary-dev"]]), generatedKey: tempKey };
+const NO_LIMITS = { hourly: null, daily: null, monthly: null };
+
+// API keys live in a JSON file:
+//   { "keys": [ { "platform": "web-app", "keyHash": "<sha256>", "dailyLimit": 500 }, ... ] }
+//
+// - Keys are stored as SHA-256 hashes (`keyHash`), so a leaked file does not leak usable keys.
+//   Legacy entries with a plaintext `key` still work.
+// - The file is re-read when it changes (checked at most every `recheckMs`), so keys can be
+//   added, revoked (`"disabled": true` or delete the entry) or re-limited without a restart.
+// - `hourlyLimit` / `dailyLimit` / `monthlyLimit` override the defaults; `null` means unlimited.
+export function createApiKeyStore({
+  path = process.env.API_KEYS_PATH || "./config/api-keys.json",
+  defaults = NO_LIMITS,
+  recheckMs = 2000,
+  production = process.env.NODE_ENV === "production",
+} = {}) {
+  let byHash = new Map();
+  let mtime = -1;
+  let lastCheck = 0;
+  let generatedKey = null;
+
+  const limitsFor = (entry) => {
+    const pick = (name) => (`${name}Limit` in entry ? entry[`${name}Limit`] : defaults[name]);
+    return { hourly: pick("hourly"), daily: pick("daily"), monthly: pick("monthly") };
+  };
+
+  function load() {
+    if (!existsSync(path)) {
+      // Development convenience only: never hand out a key in production.
+      if (!production && !generatedKey) generatedKey = crypto.randomBytes(24).toString("hex");
+      byHash = generatedKey
+        ? new Map([[hashKey(generatedKey), { platform: "temporary-dev", limits: NO_LIMITS }]])
+        : new Map();
+      mtime = -1;
+      return;
+    }
+
+    const { keys = [] } = JSON.parse(readFileSync(path, "utf-8"));
+    const next = new Map();
+    for (const entry of keys) {
+      if (entry.disabled) continue;
+      const hash = entry.keyHash || (entry.key ? hashKey(entry.key) : null);
+      if (hash) next.set(hash, { platform: entry.platform, limits: limitsFor(entry) });
+    }
+    byHash = next;
+    mtime = statSync(path).mtimeMs;
   }
 
-  const { keys } = JSON.parse(readFileSync(CONFIG_PATH, "utf-8"));
-  return { map: new Map(keys.map(({ key, platform }) => [key, platform])), generatedKey: null };
-}
+  function reloadIfChanged() {
+    const now = Date.now();
+    if (now - lastCheck < recheckMs) return;
+    lastCheck = now;
+    try {
+      const current = existsSync(path) ? statSync(path).mtimeMs : -1;
+      if (current !== mtime) load();
+    } catch {
+      // A half-written or invalid file must not lock everyone out: keep the last good keys.
+    }
+  }
 
-const { map: apiKeysByKey, generatedKey } = loadKeys();
+  load(); // fail fast on a malformed file at startup
 
-export { generatedKey };
-
-export function getPlatformForKey(key) {
-  return apiKeysByKey.get(key);
+  return {
+    lookup(key) {
+      reloadIfChanged();
+      if (typeof key !== "string" || !key) return undefined;
+      return byHash.get(hashKey(key));
+    },
+    get generatedKey() {
+      return generatedKey;
+    },
+    get size() {
+      return byHash.size;
+    },
+  };
 }

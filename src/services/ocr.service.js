@@ -118,7 +118,59 @@ async function recognizeMrz(imageBuffer) {
   }
 }
 
+// Tesseract jobs run one at a time per worker, so a burst of requests simply queues up. Without
+// a cap that queue grows without bound (and every caller waits behind it), so admission is
+// limited and each job has a deadline.
+export class OcrBusyError extends Error {
+  constructor() {
+    super("OCR queue is full");
+    this.name = "OcrBusyError";
+  }
+}
+
+export class OcrTimeoutError extends Error {
+  constructor(ms) {
+    super(`OCR did not finish within ${ms} ms`);
+    this.name = "OcrTimeoutError";
+  }
+}
+
+let inFlight = 0;
+
+const maxQueue = () => Number(process.env.MAX_QUEUE || 10);
+const timeoutMs = () => Number(process.env.OCR_TIMEOUT_MS || 30000);
+
+async function runWithDeadline(task, ms) {
+  let timer;
+  const deadline = new Promise((_, reject) => {
+    timer = setTimeout(() => reject(new OcrTimeoutError(ms)), ms);
+  });
+  try {
+    return await Promise.race([task, deadline]);
+  } catch (err) {
+    if (err instanceof OcrTimeoutError) {
+      // The stuck job cannot be cancelled from outside; dropping the workers stops it and the
+      // next request starts fresh ones. Jobs queued behind it fail and are refunded by the caller.
+      task.catch(() => {});
+      await shutdownWorker().catch(() => {});
+    }
+    throw err;
+  } finally {
+    clearTimeout(timer);
+  }
+}
+
 export async function recognizeText(imageBuffer, { documentType } = {}) {
+  if (inFlight >= maxQueue()) throw new OcrBusyError();
+  inFlight++;
+  try {
+    return await runWithDeadline(recognizeDocument(imageBuffer, documentType), timeoutMs());
+  } finally {
+    inFlight--;
+  }
+}
+
+async function recognizeDocument(imageBuffer, documentType) {
   const profile = profileFor(documentType);
   const result = await recognizeMain(imageBuffer, profile);
 

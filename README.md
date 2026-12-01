@@ -64,20 +64,67 @@ cp .env.example .env
 | `PORT` | `3000` | HTTP port |
 | `TESSDATA_CACHE_PATH` | `./.cache/tesseract` | Where downloaded Tesseract language data is cached |
 | `API_KEYS_PATH` | `./config/api-keys.json` | Path to the API keys config file |
+| `USAGE_PATH` | `./data/usage.json` | Where per-key usage counters are persisted (keep it on a volume) |
+
+The limits and hardening options (quotas, upload sizes, CORS, proxy) are listed under
+[Running it publicly](#running-it-publicly).
 
 ### API keys
 
-Each platform that calls this service needs its own API key. Keys live in `config/api-keys.json` (gitignored — copy `config/api-keys.example.json` to get started), and are sent via the `x-api-key` header.
+Each platform that calls this service needs its own API key, sent via the `x-api-key` header. Keys live in `config/api-keys.json` (gitignored — copy `config/api-keys.example.json` to get started).
 
-Generate a new key for a platform:
+Generate a new key for a platform, optionally with its own quota:
 
 ```bash
 npm run generate-key -- <platform-name>
+npm run generate-key -- partner-app --hourly 200 --daily 2000 --monthly unlimited
 ```
 
-This appends the key to `config/api-keys.json` and prints it once — give it to whoever owns that platform.
+The key is printed **once** and only its SHA-256 hash is stored, so a leaked config file does not leak usable keys. Give the key to whoever owns that platform.
 
-If `config/api-keys.json` doesn't exist yet (e.g. fresh clone), the server generates a temporary key on startup and logs it — fine for local testing, not for anything shared.
+The server re-reads the file when it changes, so keys can be added, re-limited or revoked **without a restart**: set `"disabled": true` on an entry, or delete it. (Older plaintext `"key"` entries keep working.)
+
+If `config/api-keys.json` doesn't exist yet (e.g. fresh clone), the server generates a temporary key on startup and logs it — fine for local testing, not for anything shared. In production (`NODE_ENV=production`) it never does this: with no keys file every OCR request is rejected.
+
+## Running it publicly
+
+The defaults are sized for a small public instance. Everything below is configurable through environment variables.
+
+### Quotas
+
+Every successful scan counts against the API key's quota, in fixed **UTC** windows. When a window is used up the API answers `429` with a `Retry-After` header and a JSON body telling which window was hit and when it resets. A scan that fails on the server side (`500`/`503`/`504`) is refunded; a rejected upload (bad file) never counts.
+
+| Variable | Default | |
+|---|---|---|
+| `QUOTA_HOURLY` | `50` | Scans per key per hour |
+| `QUOTA_DAILY` | `300` | Scans per key per day |
+| `QUOTA_MONTHLY` | `3000` | Scans per key per month |
+
+Use `0` or `unlimited` to remove a window. Individual keys override these (`hourlyLimit`, `dailyLimit`, `monthlyLimit` in `api-keys.json`, or the `--hourly/--daily/--monthly` flags of `generate-key`; `null` = unlimited). Remaining quota is returned on every response:
+
+```
+X-Quota-Hourly-Limit: 50      X-Quota-Hourly-Remaining: 49
+X-Quota-Daily-Limit: 300      X-Quota-Daily-Remaining: 299
+X-Quota-Monthly-Limit: 3000   X-Quota-Monthly-Remaining: 2999
+```
+
+Counters live in `USAGE_PATH` and survive restarts. They are kept in one process, so run a **single instance** (or move the counters to a shared store before scaling out).
+
+### Limits and protection
+
+| Variable | Default | |
+|---|---|---|
+| `RATE_LIMIT_KEY_MAX` | `10` | Requests per minute per API key on `/ocr` and `/ocr/bulk`. Requests with an unknown key are limited per IP instead, which throttles key guessing |
+| `RATE_LIMIT_MAX` | `120` | Requests per minute per IP on everything else (`/health`, `/docs`) |
+| `MAX_FILE_MB` | `8` | Largest accepted upload |
+| `MAX_BULK_FILES` | `5` | Files per `/ocr/bulk` request |
+| `MAX_IMAGE_MEGAPIXELS` | `40` | Rejects images that decode to more pixels than this (decompression bombs) |
+| `MAX_QUEUE` | `10` | OCR jobs allowed to wait; beyond that the API answers `503` + `Retry-After` instead of letting a queue build up |
+| `OCR_TIMEOUT_MS` | `30000` | Deadline per scan (`504` when exceeded) |
+| `TRUST_PROXY` | off | **Set this behind Caddy/Nginx/a load balancer** (`true`, a hop count like `1`, or proxy IPs/CIDRs). Without it every client looks like the proxy's IP and per-IP limits are meaningless; with it set to `true` on a server reachable *directly*, clients could fake their IP |
+| `CORS_ORIGINS` | open in dev, **closed in production** | Comma-separated browser origins allowed to call the API (`*` for any). Server-to-server callers (the npm/PHP clients) do not need CORS |
+
+Uploads are validated by their actual bytes (PNG / JPEG / WEBP / BMP / TIFF), not the declared `Content-Type`. OCR responses are sent with `Cache-Control: no-store` since they contain personal data, and the service logs only the platform name and document type — never image contents or extracted text.
 
 ## API
 

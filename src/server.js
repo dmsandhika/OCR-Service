@@ -1,63 +1,18 @@
 import "dotenv/config";
-import Fastify from "fastify";
-import cors from "@fastify/cors";
-import rateLimit from "@fastify/rate-limit";
-import multipart from "@fastify/multipart";
-import swagger from "@fastify/swagger";
-import swaggerUi from "@fastify/swagger-ui";
-import ocrRoutes from "./routes/ocr.route.js";
+import { buildApp } from "./app.js";
 import { shutdownWorker } from "./services/ocr.service.js";
-import { generatedKey } from "./config/apiKeys.js";
 
-const fastify = Fastify({
-  logger: true,
-  ajv: { plugins: [multipart.ajvFilePlugin] },
-});
+const fastify = await buildApp();
 
-await fastify.register(cors, {
-  origin: true,
-  methods: ["GET", "POST", "OPTIONS"],
-});
-
-await fastify.register(rateLimit, {
-  max: Number(process.env.RATE_LIMIT_MAX || 60),
-  timeWindow: "1 minute",
-});
-
-if (generatedKey) {
+if (fastify.apiKeys.generatedKey) {
   fastify.log.warn(
-    `No config/api-keys.json found — generated a temporary key for this run only: ${generatedKey}`
+    `No config/api-keys.json found — generated a temporary key for this run only: ${fastify.apiKeys.generatedKey}`
+  );
+} else if (fastify.apiKeys.size === 0) {
+  fastify.log.error(
+    "No API keys loaded: every OCR request will be rejected. Create one with `npm run generate-key -- <platform>`."
   );
 }
-
-await fastify.register(multipart, {
-  attachFieldsToBody: true,
-  limits: { fileSize: 30 * 1024 * 1024 },
-});
-
-await fastify.register(swagger, {
-  openapi: {
-    info: {
-      title: "OCR Service API",
-      description: "OCR service powered by Tesseract.js, usable across multiple platforms.",
-      version: "1.0.0",
-    },
-    components: {
-      securitySchemes: {
-        apiKey: { type: "apiKey", name: "x-api-key", in: "header" },
-      },
-    },
-  },
-});
-await fastify.register(swaggerUi, { routePrefix: "/docs" });
-
-await fastify.register(ocrRoutes);
-
-fastify.get(
-  "/health",
-  { schema: { tags: ["Health"], summary: "Health check" } },
-  async () => ({ status: "ok" })
-);
 
 const port = process.env.PORT || 3000;
 
@@ -72,7 +27,7 @@ async function start() {
 
 async function shutdown() {
   await shutdownWorker();
-  await fastify.close();
+  await fastify.close(); // also flushes quota usage to disk
   process.exit(0);
 }
 
