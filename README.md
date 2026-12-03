@@ -19,9 +19,13 @@ OCR service powered by [Tesseract.js](https://github.com/naptha/tesseract.js), b
 
 Official client libraries are available for fast integration:
 
-- **JavaScript / TypeScript (NPM)**: [`@dmsandhika/ocr-client`](clients/js)
+- **JavaScript / TypeScript (NPM)**: [`@dmsandhika/ocr-client`](clients/js). Runs OCR **locally inside your own Node project** (engine and language data are bundled: no server, no API key, works offline). Pass `baseUrl` + `apiKey` instead to call a hosted server.
   ```bash
   npm install @dmsandhika/ocr-client
+  ```
+  ```js
+  const ocr = new OcrClient();
+  const { fields } = await ocr.scan('./ktp.jpg', { type: 'ktp' });
   ```
 - **PHP / Laravel (Composer)**: [`dmsandhika/ocr-client`](clients/php)
   ```bash

@@ -1,0 +1,117 @@
+<!doctype html>
+<html lang="id">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>OCR Service: open source OCR untuk KTP, paspor, MyKad &amp; struk</title>
+  <meta name="description" content="Library open source (MIT) untuk membaca KTP, paspor, MyKad, dan struk jadi data terstruktur. Pasang lewat npm dan OCR jalan langsung di projekmu, tanpa server dan tanpa API key. Tersedia juga klien Composer.">
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%232557d6'/%3E%3Cpath d='M18 22h28M18 32h28M18 42h16' stroke='white' stroke-width='5' stroke-linecap='round'/%3E%3C/svg%3E">
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <header class="nav">
+    <div class="wrap nav-inner">
+      <a class="brand" href="./">OCR<span>Service</span></a>
+      <nav aria-label="Navigasi utama">
+        <a href="#npm">npm</a>
+        <a href="#composer">Composer</a>
+        <a href="#self-host">Self-host</a>
+        <a href="https://github.com/dmsandhika/OCR-Service" rel="noopener">GitHub</a>
+      </nav>
+    </div>
+  </header>
+
+  <main>
+    <section class="hero">
+      <div class="wrap">
+        <p class="eyebrow">Open source · MIT License</p>
+        <h1>Foto KTP, paspor, MyKad, dan struk jadi <em>data terstruktur</em>.</h1>
+        <p class="lead">Library OCR yang jalan langsung di projekmu: <code>npm install</code>, lalu pakai. Tanpa server, tanpa API key, bisa offline. Gambar dokumen tidak pernah keluar dari mesinmu.</p>
+        <div class="cta">
+          <a class="btn primary" href="https://github.com/dmsandhika/OCR-Service" rel="noopener">Lihat di GitHub</a>
+          <a class="btn" href="#npm">Pasang dengan npm</a>
+        </div>
+        <ul class="chips" aria-label="Dokumen yang didukung">
+          <li>KTP</li><li>Paspor (MRZ)</li><li>MyKad</li><li>Struk</li><li>Screenshot landing page</li>
+        </ul>
+      </div>
+    </section>
+
+    <section class="section" aria-labelledby="apa-title">
+      <h2 id="apa-title">Apa yang kamu dapat</h2>
+      <p class="muted">Unggah gambar, terima JSON yang rapi. Parser-nya dibuat khusus untuk dokumen Indonesia dan Malaysia.</p>
+      <div class="cards">
+        <div class="card"><h3>KTP &amp; MyKad</h3><p>NIK atau nomor IC, nama, tanggal lahir, alamat, dan lainnya. Field yang tidak terbaca diturunkan dari nomor identitas bila bisa.</p></div>
+        <div class="card"><h3>Paspor</h3><p>Zona visual dan MRZ dibaca terpisah, lalu digabung jadi satu hasil.</p></div>
+        <div class="card"><h3>Struk</h3><p>Nama toko, daftar item beserta harga, dan total belanja.</p></div>
+      </div>
+    </section>
+
+    <section id="npm" class="section" aria-labelledby="npm-title">
+      <h2 id="npm-title">npm: OCR di dalam projekmu</h2>
+      <p class="muted">Paket <code>@dmsandhika/ocr-client</code> membawa engine OCR (Tesseract) dan data bahasanya sendiri. Tidak ada server yang perlu dijalankan atau di-deploy.</p>
+      <p class="step">1. Pasang</p>
+      <pre class="code">npm install @dmsandhika/ocr-client</pre>
+      <p class="step">2. Pakai</p>
+      <pre class="code">import { OcrClient } from '@dmsandhika/ocr-client';
+
+const ocr = new OcrClient(); // tanpa baseUrl/apiKey = OCR jalan di proses Node kamu
+
+const result = await ocr.scan('./ktp.jpg', { type: 'ktp' });
+console.log(result.fields.nik, result.fields.nama);
+
+await ocr.close(); // matikan worker OCR supaya proses bisa selesai</pre>
+      <ul class="plain">
+        <li>Butuh <strong>Node.js 18+</strong>. Hanya untuk Node.js, bukan browser.</li>
+        <li>Ukuran install sekitar <strong>80 MB</strong> di <code>node_modules</code> (engine OCR dan binary <code>sharp</code>). Data bahasa hanya sekitar 5 MB.</li>
+        <li>OCR memakai CPU mesinmu. Scan pertama sedikit lebih lambat karena worker dinyalakan.</li>
+        <li>Platform serverless dengan batas ukuran paket kecil mungkin tidak muat.</li>
+      </ul>
+    </section>
+
+    <section id="composer" class="section" aria-labelledby="composer-title">
+      <h2 id="composer-title">Composer (PHP / Laravel)</h2>
+      <div class="callout">
+        <p><strong>Penting:</strong> paket Composer adalah <em>klien</em> untuk server OCR Service. Engine OCR-nya berjalan di Node.js, jadi PHP tidak bisa menjalankannya sendiri. Kamu perlu menjalankan server sendiri (lihat <a href="#self-host">Self-host</a>). Tidak ada server publik yang bisa dipakai.</p>
+      </div>
+      <pre class="code">composer require dmsandhika/ocr-client</pre>
+      <pre class="code">use Dmsandhika\OcrClient\OcrClient;
+
+$client = new OcrClient('https://ocr.domainmu.com', getenv('OCR_API_KEY'));
+
+$result = $client->scan('/path/ktp.jpg', type: 'ktp');
+echo $result['fields']['nik'] . ' ' . $result['fields']['nama'];</pre>
+    </section>
+
+    <section id="self-host" class="section" aria-labelledby="self-title">
+      <h2 id="self-title">Self-host server-nya</h2>
+      <p class="muted">Untuk PHP, cURL, atau kalau kamu ingin satu server OCR yang dipakai banyak aplikasi. Server ini ada di repositori yang sama.</p>
+      <pre class="code">git clone https://github.com/dmsandhika/OCR-Service.git
+cd OCR-Service
+cp .env.example .env
+docker compose up -d
+
+# buat API key untuk aplikasimu (ditampilkan sekali)
+npm install
+npm run generate-key -- nama-aplikasi</pre>
+      <p class="muted small">Dokumentasi API interaktif (Swagger) tersedia di <code>/docs</code> pada server yang kamu jalankan. Panduan lengkap, termasuk kuota dan pengamanan untuk pemakaian publik, ada di README repositori.</p>
+    </section>
+
+    <section class="section" aria-labelledby="privasi-title">
+      <h2 id="privasi-title">Privasi</h2>
+      <ul class="plain">
+        <li>Situs ini hanya halaman statis: tanpa cookie, tanpa analitik, tanpa formulir, dan tidak menerima gambar apa pun.</li>
+        <li>Paket npm memproses gambar di mesinmu sendiri dan tidak mengirim apa pun ke pihak lain, termasuk ke kami.</li>
+        <li>KTP, paspor, dan IC adalah data pribadi. Kalau kamu menjalankan server sendiri, kamulah yang bertanggung jawab atas data yang masuk ke sana.</li>
+      </ul>
+    </section>
+  </main>
+
+  <footer class="foot">
+    <div class="wrap">
+      <span>OCR Service · MIT License</span>
+      <span><a href="https://github.com/dmsandhika/OCR-Service" rel="noopener">GitHub</a> · <a href="https://www.npmjs.com/package/@dmsandhika/ocr-client" rel="noopener">npm</a></span>
+    </div>
+  </footer>
+</body>
+</html>

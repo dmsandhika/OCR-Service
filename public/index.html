@@ -4,7 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>OCR Service — KTP, Paspor, MyKad &amp; Struk jadi data</title>
-  <meta name="description" content="API OCR untuk KTP, paspor, MyKad, dan struk. Unggah foto, dapatkan data terstruktur. Coba gratis, ada SDK npm dan Composer.">
+  <meta name="description" content="API OCR untuk KTP, paspor, MyKad, dan struk. Unggah foto, dapatkan data terstruktur. Coba gratis. Pasang lewat npm dan OCR jalan langsung di projekmu, atau pakai API dan Composer.">
   <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%232557d6'/%3E%3Cpath d='M18 22h28M18 32h28M18 42h16' stroke='white' stroke-width='5' stroke-linecap='round'/%3E%3C/svg%3E">
   <link rel="stylesheet" href="/demo.css">
 </head>
@@ -27,7 +27,7 @@
     <div class="wrap">
       <p class="eyebrow">OCR untuk dokumen identitas &amp; struk</p>
       <h1>Foto KTP, paspor, MyKad, dan struk jadi <em>data terstruktur</em>.</h1>
-      <p class="lead">Unggah gambar, terima JSON yang rapi: NIK, nama, tanggal lahir, total belanja, dan lainnya. Gratis dengan kuota, lengkap dengan SDK untuk JavaScript dan PHP.</p>
+      <p class="lead">Unggah gambar, terima JSON yang rapi: NIK, nama, tanggal lahir, total belanja, dan lainnya. Pasang lewat npm dan OCR jalan langsung di projekmu tanpa server, atau pakai API-nya dari JavaScript, PHP, dan cURL. API gratis dengan kuota.</p>
       <div class="cta">
         <a class="btn primary" href="#demo">Coba sekarang</a>
         <a class="btn" href="/docs">Lihat dokumentasi API</a>
@@ -104,15 +104,16 @@
 
     <section id="pakai" class="section" aria-labelledby="pakai-title">
       <h2 id="pakai-title">Pakai di aplikasimu</h2>
-      <p class="muted">Dua SDK resmi, atau panggil API langsung. Setiap panggilan memakai API key lewat header <code>x-api-key</code>.</p>
+      <p class="muted">Paket npm menjalankan OCR di dalam projekmu sendiri (Node.js): tanpa server, tanpa API key, bisa offline, gambar tidak keluar dari mesinmu. Untuk PHP atau cURL, atau kalau OCR tidak mau berjalan di mesinmu, panggil API ini dengan API key lewat header <code>x-api-key</code>.</p>
       <div class="tabs code-tabs" role="tablist">
-        <button type="button" role="tab" data-snippet="js" aria-selected="true">JavaScript</button>
+        <button type="button" role="tab" data-snippet="local" aria-selected="true">npm (lokal)</button>
+        <button type="button" role="tab" data-snippet="js" aria-selected="false">JavaScript (API)</button>
         <button type="button" role="tab" data-snippet="php" aria-selected="false">PHP</button>
         <button type="button" role="tab" data-snippet="curl" aria-selected="false">cURL</button>
         <button type="button" id="copy-snippet" class="link">Salin</button>
       </div>
       <pre id="snippet" class="code"></pre>
-      <p class="muted small">Pasang: <code>npm install @dmsandhika/ocr-client</code> &nbsp;·&nbsp; <code>composer require dmsandhika/ocr-client</code></p>
+      <p class="muted small">Pasang: <code>npm install @dmsandhika/ocr-client</code> (sekitar 80 MB, termasuk engine OCR) &nbsp;·&nbsp; <code>composer require dmsandhika/ocr-client</code> (klien untuk API)</p>
     </section>
 
     <section id="akun" class="section" aria-labelledby="akun-title" hidden>
@@ -153,7 +154,7 @@
 
     <section id="kuota" class="section" aria-labelledby="kuota-title">
       <h2 id="kuota-title">Gratis dengan kuota</h2>
-      <p class="muted">Setiap API key mendapat kuota gratis. Perlu lebih banyak? Kuota bisa dinaikkan per key.</p>
+      <p class="muted">Setiap API key mendapat kuota gratis untuk API yang di-host di sini. Paket npm yang berjalan lokal tidak memakai kuota ini. Perlu lebih banyak? Kuota bisa dinaikkan per key.</p>
       <div class="tiles">
         <div class="tile"><span id="q-hourly" class="num">—</span><span>scan per jam</span></div>
         <div class="tile"><span id="q-daily" class="num">—</span><span>scan per hari</span></div>

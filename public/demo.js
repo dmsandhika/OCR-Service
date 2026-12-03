@@ -233,7 +233,7 @@ function setupSnippets() {
   };
   for (const tab of document.querySelectorAll("[data-snippet]")) tab.addEventListener("click", () => show(tab.dataset.snippet));
   $("copy-snippet").addEventListener("click", (e) => copy($("snippet").textContent, e.currentTarget));
-  show("js");
+  show("local");
 }
 
 // ---------------------------------------------------------------- account / API keys

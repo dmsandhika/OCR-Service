@@ -114,6 +114,16 @@ export function errorMessage(status, body, retryAfter) {
 
 export function buildSnippets(origin) {
   return {
+    local: `// npm install @dmsandhika/ocr-client
+// OCR jalan di projek kamu sendiri: tanpa server, tanpa API key, bisa offline.
+import { OcrClient } from '@dmsandhika/ocr-client';
+
+const ocr = new OcrClient();
+
+const result = await ocr.scan('./ktp.jpg', { type: 'ktp' });
+console.log(result.fields.nik, result.fields.nama);
+
+await ocr.close();`,
     js: `import { OcrClient } from '@dmsandhika/ocr-client';
 
 const client = new OcrClient({

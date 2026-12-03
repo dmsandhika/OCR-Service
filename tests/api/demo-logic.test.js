@@ -62,8 +62,11 @@ describe("messages and helpers", () => {
   });
 
   it("puts the page's own origin into the code samples", () => {
-    const snippets = buildSnippets("https://ocr.example.com");
-    for (const code of Object.values(snippets)) assert.match(code, /https:\/\/ocr\.example\.com/);
+    const { local, ...hosted } = buildSnippets("https://ocr.example.com");
+    for (const code of Object.values(hosted)) assert.match(code, /https:\/\/ocr\.example\.com/);
+    // The local npm sample runs in the caller's project: no server URL and no API key.
+    assert.doesNotMatch(local, /https?:\/\//);
+    assert.doesNotMatch(local, /apiKey|API_KEY/);
   });
 });
 
