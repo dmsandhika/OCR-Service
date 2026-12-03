@@ -91,7 +91,7 @@ h2 { font-size: 1.6rem; margin: 0 0 8px; }
 .link { background: none; border: 0; color: var(--accent); font: inherit; font-size: 0.9rem; cursor: pointer; padding: 6px 8px; margin-left: auto; }
 
 /* sections + cards */
-.section { padding: 40px 0 8px; }
+.section { width: min(1040px, 100% - 32px); margin-inline: auto; padding: 40px 0 8px; }
 .card { background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius); padding: 22px; box-shadow: var(--shadow); }
 .cards { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; margin: 16px 0 0; }
 .cards .card { box-shadow: none; }
@@ -115,3 +115,5 @@ pre.code { background: var(--code-bg); color: var(--code-ink); font-family: var(
   .nav nav a:nth-child(-n+2) { display: none; }
 }
 @media (prefers-reduced-motion: reduce) { html { scroll-behavior: auto; } }
+
+.section > pre.code { margin: 10px 0 14px; }
