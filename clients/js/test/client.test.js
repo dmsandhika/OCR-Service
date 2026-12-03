@@ -3,9 +3,14 @@ import assert from "node:assert/strict";
 import { OcrClient, OcrError } from "../src/index.js";
 
 describe("JS OcrClient", () => {
-  it("should throw if baseUrl or apiKey is missing", () => {
-    assert.throws(() => new OcrClient({}), /baseUrl/);
+  it("should require both baseUrl and apiKey for remote mode", () => {
+    assert.throws(() => new OcrClient({ apiKey: "secret-key" }), /baseUrl/);
     assert.throws(() => new OcrClient({ baseUrl: "http://localhost:3000" }), /apiKey/);
+  });
+
+  it("should use remote mode when baseUrl and apiKey are given", () => {
+    const client = new OcrClient({ baseUrl: "http://localhost:3000", apiKey: "k", fetch: async () => {} });
+    assert.equal(client.mode, "remote");
   });
 
   it("should perform health check successfully", async () => {

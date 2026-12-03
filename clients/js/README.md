@@ -4,8 +4,9 @@ Official JavaScript & TypeScript client library for OCR Service.
 
 ## Fitur
 
-- Mendukung Node.js (18+), browser, Deno, dan Bun.
-- Zero external dependencies (menggunakan native `fetch` dan `FormData`).
+- **Jalan lokal di projek kamu**: `npm install` lalu langsung pakai. Tidak perlu server, tidak perlu API key, bisa offline. Engine OCR (Tesseract) dan data bahasa (`eng`, `ind`, `msa`) ikut terpasang.
+- Atau pakai **mode server** (`baseUrl` + `apiKey`) kalau kamu punya OCR Service yang di-host.
+- Node.js 18+ untuk mode lokal. Mode server juga jalan di browser, Deno, dan Bun.
 - Lengkap dengan TypeScript definitions (`.d.ts`).
 - Ekstraksi terstruktur otomatis untuk **KTP**, **MyKad Malaysia (IC)**, **Paspor (MRZ + zona visual)**, **Struk/Receipt**, dan **Landing Page** (CTAs, Pricing, Kontak, dsb).
 - Dukungan **Bulk Scan** (`scanBulk`) dengan concurrency control.
@@ -16,7 +17,30 @@ Official JavaScript & TypeScript client library for OCR Service.
 npm install @dmsandhika/ocr-client
 ```
 
-## Penggunaan
+Ukuran install sekitar 80 MB di `node_modules` (binary `sharp` + WASM Tesseract); data bahasa hanya ~5 MB.
+
+## Mulai cepat (lokal, tanpa server)
+
+```javascript
+import { OcrClient } from '@dmsandhika/ocr-client';
+
+const ocr = new OcrClient(); // tanpa baseUrl/apiKey = OCR jalan di proses Node kamu
+
+const result = await ocr.scan('./ktp.jpg', { type: 'ktp' }); // path, Buffer, Uint8Array, Blob, atau File
+console.log(result.fields?.nik, result.fields?.nama);
+
+await ocr.close(); // matikan worker OCR supaya proses bisa selesai
+```
+
+Catatan mode lokal:
+- Scan pertama sedikit lebih lambat karena worker Tesseract dinyalakan; scan berikutnya memakai ulang worker yang sama.
+- OCR memakai CPU mesin kamu. Hanya untuk Node.js (bukan browser).
+- Platform serverless dengan batas ukuran paket kecil (mis. Vercel/Lambda gratis) mungkin tidak muat.
+- Batas kuota/rate limit di bawah hanya berlaku di mode server.
+
+## Mode server
+
+Untuk memakai OCR Service yang di-host (mis. dari browser, atau supaya beban OCR tidak di mesin kamu), isi `baseUrl` dan `apiKey`.
 
 ### Node.js (ESM / TypeScript)
 

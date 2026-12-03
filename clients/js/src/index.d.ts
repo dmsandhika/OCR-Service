@@ -125,11 +125,21 @@ export interface OcrResult<T = Record<string, any>> {
   fields?: T;
 }
 
+/**
+ * Omit `baseUrl` and `apiKey` to run OCR locally in your own Node process (no server needed).
+ * Provide both to use a hosted OCR Service.
+ */
 export interface OcrClientOptions {
-  baseUrl: string;
-  apiKey: string;
+  /** URL of a hosted OCR Service. Omit to run OCR locally. */
+  baseUrl?: string;
+  /** API key of the hosted service. Required together with `baseUrl`. */
+  apiKey?: string;
+  /** Custom fetch implementation (remote mode only). */
   fetch?: typeof fetch;
 }
+
+/** Anything `scan()` accepts. A file path (string) is only supported in local mode. */
+export type ScanInput = Blob | File | Uint8Array | ArrayBuffer | string;
 
 export interface ScanOptions {
   type?: DocumentType;
@@ -147,14 +157,18 @@ export declare class OcrError extends Error {
 }
 
 export declare class OcrClient {
-  constructor(options: OcrClientOptions);
-  health(): Promise<{ status: string }>;
+  /** `'local'` when OCR runs in this process, `'remote'` when it calls a hosted service. */
+  readonly mode: 'local' | 'remote';
+  constructor(options?: OcrClientOptions);
+  health(): Promise<{ status: string; mode?: 'local' }>;
+  /** Free the OCR workers started in local mode so the process can exit. No-op in remote mode. */
+  close(): Promise<void>;
   scan<T = Record<string, any>>(
-    file: Blob | File | Uint8Array | ArrayBuffer,
+    file: ScanInput,
     options?: ScanOptions
   ): Promise<OcrResult<T>>;
   scanBulk<T = Record<string, any>>(
-    files: Array<Blob | File | Uint8Array | ArrayBuffer>,
+    files: ScanInput[],
     options?: BulkScanOptions
   ): Promise<Array<OcrResult<T> & { error?: string; statusCode?: number }>>;
 }

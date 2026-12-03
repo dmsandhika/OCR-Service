@@ -2,7 +2,18 @@ import { mkdirSync } from "node:fs";
 import { createWorker } from "tesseract.js";
 import sharp from "sharp";
 
-const CACHE_PATH = process.env.TESSDATA_CACHE_PATH || "./.cache/tesseract";
+// Where Tesseract gets its language data. By default tesseract.js downloads it on first use and
+// caches it in `cachePath`. The npm client package instead points `langPath` at the traineddata
+// bundled inside it (and turns the cache off), so it works offline and writes no files.
+const settings = {
+  cachePath: process.env.TESSDATA_CACHE_PATH || "./.cache/tesseract",
+  langPath: undefined,
+  cacheMethod: undefined,
+};
+
+export function configureOcr(options = {}) {
+  Object.assign(settings, options);
+}
 
 // ID cards (photo + label/value columns on a tinted, patterned background) are read with their
 // own language set and page-segmentation mode, on a preprocessed image. Only the language the card
@@ -34,7 +45,10 @@ const profileFor = (documentType) => PROFILES[documentType] || DEFAULT_PROFILE;
 const workers = new Map();
 
 async function createConfiguredWorker({ langs, psm, whitelist }) {
-  const worker = await createWorker(langs, 1, { cachePath: CACHE_PATH });
+  const workerOptions = { cachePath: settings.cachePath };
+  if (settings.langPath) workerOptions.langPath = settings.langPath;
+  if (settings.cacheMethod) workerOptions.cacheMethod = settings.cacheMethod;
+  const worker = await createWorker(langs, 1, workerOptions);
   const params = {};
   if (psm) params.tessedit_pageseg_mode = psm;
   if (whitelist) params.tessedit_char_whitelist = whitelist;
@@ -45,7 +59,7 @@ async function createConfiguredWorker({ langs, psm, whitelist }) {
 function getWorker(profile) {
   const key = `${profile.langs}|${profile.psm || ""}|${profile.whitelist || ""}`;
   if (!workers.has(key)) {
-    mkdirSync(CACHE_PATH, { recursive: true });
+    if (settings.cacheMethod !== "none") mkdirSync(settings.cachePath, { recursive: true });
     workers.set(key, createConfiguredWorker(profile));
   }
   return workers.get(key);

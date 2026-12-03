@@ -16,21 +16,28 @@ export class OcrError extends Error {
 }
 
 /**
- * Main Client for communicating with the OCR Service.
+ * OCR client. Two modes:
+ *
+ * - Local (default): `new OcrClient()`. OCR runs inside your own Node process using the engine and
+ *   language data installed with this package. No server, no API key, works offline.
+ * - Remote: `new OcrClient({ baseUrl, apiKey })`. Sends images to a hosted OCR Service.
  */
 export class OcrClient {
   /**
    * @param {Object} options
-   * @param {string} options.baseUrl URL of the OCR Service (e.g. 'http://localhost:3000')
-   * @param {string} options.apiKey API Key for authentication (sent via x-api-key)
-   * @param {typeof fetch} [options.fetch] Custom fetch implementation (optional)
+   * @param {string} [options.baseUrl] URL of a hosted OCR Service. Omit it to run OCR locally.
+   * @param {string} [options.apiKey] API key for the hosted service (sent via x-api-key). Required with `baseUrl`.
+   * @param {typeof fetch} [options.fetch] Custom fetch implementation (remote mode only)
    */
-  constructor({ baseUrl, apiKey, fetch: customFetch }) {
+  constructor({ baseUrl, apiKey, fetch: customFetch } = {}) {
+    this.mode = baseUrl || apiKey ? "remote" : "local";
+    if (this.mode === "local") return;
+
     if (!baseUrl) {
-      throw new Error("OcrClient requires 'baseUrl'");
+      throw new Error("OcrClient requires 'baseUrl' when 'apiKey' is set (omit both to run OCR locally)");
     }
     if (!apiKey) {
-      throw new Error("OcrClient requires 'apiKey'");
+      throw new Error("OcrClient requires 'apiKey' when 'baseUrl' is set (omit both to run OCR locally)");
     }
 
     this.baseUrl = baseUrl.replace(/\/+$/, "");
@@ -47,6 +54,7 @@ export class OcrClient {
    * @returns {Promise<{ status: string }>}
    */
   async health() {
+    if (this.mode === "local") return { status: "ok", mode: "local" };
     const res = await this.fetch(`${this.baseUrl}/health`);
     if (!res.ok) {
       throw new OcrError(`Health check failed with status ${res.status}`, res.status);
@@ -64,6 +72,11 @@ export class OcrClient {
    * @returns {Promise<{ text: string, confidence: number, type?: string, fields?: Record<string, any> }>}
    */
   async scan(file, options = {}) {
+    if (this.mode === "local") {
+      const { scanLocal } = await import("./local.js");
+      return scanLocal(await toBuffer(file), options.type);
+    }
+
     const formData = new FormData();
 
     let blob;
@@ -137,4 +150,27 @@ export class OcrClient {
 
     return results;
   }
+
+  /**
+   * Free the OCR workers started in local mode. Call it when you are done so the process can exit.
+   * Does nothing in remote mode.
+   * @returns {Promise<void>}
+   */
+  async close() {
+    if (this.mode !== "local") return;
+    const { closeLocal } = await import("./local.js");
+    await closeLocal();
+  }
+}
+
+// Local mode hands the engine a Buffer: accept what remote mode accepts, plus a file path.
+async function toBuffer(file) {
+  if (typeof file === "string") {
+    const { readFile } = await import("node:fs/promises");
+    return readFile(file);
+  }
+  if (typeof Buffer !== "undefined" && Buffer.isBuffer(file)) return file;
+  if (file instanceof Uint8Array) return Buffer.from(file);
+  if (file && typeof file.arrayBuffer === "function") return Buffer.from(await file.arrayBuffer());
+  throw new TypeError("scan() expects a file path, Buffer, Uint8Array, Blob or File");
 }

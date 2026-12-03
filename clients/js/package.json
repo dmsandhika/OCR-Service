@@ -1,7 +1,7 @@
 {
   "name": "@dmsandhika/ocr-client",
-  "version": "1.2.0",
-  "description": "Official JavaScript/TypeScript client for OCR Service (KTP, MyKad IC, Passport, and Receipts)",
+  "version": "2.0.0",
+  "description": "OCR for KTP, MyKad IC, Passport and Receipts. Runs locally in your Node project (no server needed), or against a hosted OCR Service.",
   "type": "module",
   "main": "./src/index.js",
   "types": "./src/index.d.ts",
@@ -14,10 +14,14 @@
   },
   "files": [
     "src",
+    "tessdata",
     "README.md"
   ],
   "scripts": {
-    "test": "node --test test/**/*.test.js"
+    "sync": "node scripts/sync-engine.js",
+    "pretest": "node scripts/sync-engine.js",
+    "test": "node --test test/**/*.test.js",
+    "prepack": "node scripts/sync-engine.js"
   },
   "keywords": [
     "ocr",
@@ -33,5 +37,17 @@
     "type": "git",
     "url": "git+https://github.com/dmsandhika/OCR-Service.git",
     "directory": "clients/js"
+  },
+  "engines": {
+    "node": ">=18"
+  },
+  "dependencies": {
+    "sharp": "^0.35.5",
+    "tesseract.js": "^7.0.0"
+  },
+  "devDependencies": {
+    "@tesseract.js-data/eng": "^1.0.0",
+    "@tesseract.js-data/ind": "^1.0.0",
+    "@tesseract.js-data/msa": "^1.0.0"
   }
 }
