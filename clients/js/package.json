@@ -20,7 +20,7 @@
   "scripts": {
     "sync": "node scripts/sync-engine.js",
     "pretest": "node scripts/sync-engine.js",
-    "test": "node --test test/**/*.test.js",
+    "test": "node --test",
     "prepack": "node scripts/sync-engine.js"
   },
   "keywords": [
