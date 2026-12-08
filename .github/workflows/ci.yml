@@ -92,7 +92,7 @@ jobs:
         run: find clients/php/src -name '*.php' -print0 | xargs -0 -n1 php -l
 
   docker:
-    name: Docker build
+    name: Docker build and smoke test
     runs-on: ubuntu-latest
     timeout-minutes: 15
     steps:
@@ -107,5 +107,21 @@ jobs:
         with:
           context: .
           push: false
+          load: true
+          tags: ocr-service:ci
           cache-from: type=gha
           cache-to: type=gha,mode=max
+
+      - name: Smoke test the container
+        run: |
+          docker run -d --name ocr -p 3000:3000 ocr-service:ci
+          for i in $(seq 1 30); do
+            if curl -fsS http://127.0.0.1:3000/health | grep -q '"status":"ok"'; then
+              echo "Container is healthy (node $(docker exec ocr node -v))"
+              exit 0
+            fi
+            sleep 1
+          done
+          echo "Container did not become healthy" >&2
+          docker logs ocr
+          exit 1
