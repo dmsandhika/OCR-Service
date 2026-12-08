@@ -23,6 +23,29 @@ Dokumentasi ini menjelaskan alur kerja, standar kode, dan cara menambahkan parse
    ```
    Buka `http://localhost:3000/docs` untuk mencoba API via antarmuka Swagger UI.
 
+## Menjalankan Tes
+
+CI menjalankan semua yang di bawah ini pada setiap Pull Request. Jalankan secara lokal sebelum membuka PR:
+
+```bash
+npm test                          # server + parser (Node 20, 22, 24 di CI)
+(cd clients/js && npm ci && npm test)   # klien JS (@dmsandhika/ocr-client)
+composer validate --strict --no-check-lock clients/php/composer.json   # klien PHP
+find clients/php/src -name '*.php' -print0 | xargs -0 -n1 php -l
+docker build .                    # memastikan image bisa dibangun
+```
+
+## Rilis Image Docker
+
+Image dipublikasikan ke `ghcr.io/dmsandhika/ocr-service` secara otomatis saat tag versi di-push:
+
+```bash
+git tag v1.3.0
+git push origin v1.3.0
+```
+
+Tag stabil (tanpa suffix seperti `-rc.1`) juga mendapat tag `latest`.
+
 ---
 
 ## Cara Menambahkan Parser Dokumen Baru
