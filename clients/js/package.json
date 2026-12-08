@@ -1,6 +1,6 @@
 {
   "name": "@dmsandhika/ocr-client",
-  "version": "2.0.1",
+  "version": "2.0.2",
   "description": "OCR for KTP, MyKad IC, Passport and Receipts. Runs locally in your Node project (no server needed), or against a hosted OCR Service.",
   "type": "module",
   "main": "./src/index.js",
@@ -40,6 +40,10 @@
   },
   "engines": {
     "node": ">=20.9.0"
+  },
+  "publishConfig": {
+    "access": "public",
+    "provenance": true
   },
   "dependencies": {
     "sharp": "^0.35.5",

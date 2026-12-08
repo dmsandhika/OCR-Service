@@ -93,11 +93,14 @@ jobs:
         working-directory: clients/js
         run: npm ci
 
+      # Authenticates with npm Trusted Publishing (OIDC via id-token: write); no token needed.
+      # Trusted Publishing requires npm >= 11.5.1.
+      - name: Show npm version
+        run: npm --version
+
       - name: Publish to npm
         working-directory: clients/js
         run: npm publish --access public --provenance
-        env:
-          NODE_AUTH_TOKEN: ${{ secrets.NPM_TOKEN }}
 
       - name: Tag and create GitHub release
         env:
