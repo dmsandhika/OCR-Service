@@ -49,7 +49,7 @@ Langkahnya: naikkan versi di PR, merge ke `master`, lalu Release memverifikasi s
 Catatan:
 - npm bisa menahan publish di tab **Staged Packages** di npmjs.com. Workflow tetap sukses, tetapi versi baru muncul setelah kamu menyetujuinya dengan 2FA.
 - Jika build Docker gagal setelah tag dibuat, jalankan ulang lewat **Actions → Publish Docker Image → Run workflow** dengan versi yang sama.
-- Repositori membutuhkan secret `NPM_TOKEN` (granular token dengan akses publish ke scope `@dmsandhika`) untuk mempublikasikan klien JS. Tanpa secret itu, publish klien JS gagal saat autentikasi.
+- Publish klien JS memakai [npm Trusted Publishing](https://docs.npmjs.com/trusted-publishers), jadi tidak ada token npm di repositori. Trusted Publisher untuk `@dmsandhika/ocr-client` diatur di npmjs.com (repo `dmsandhika/OCR-Service`, workflow `release.yml`). Jika `release.yml` diganti nama, perbarui setelan itu, kalau tidak publish gagal dengan `E403`.
 
 ---
 
