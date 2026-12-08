@@ -39,9 +39,13 @@ jobs:
         run: npm test
 
   js-client:
-    name: JS client (@dmsandhika/ocr-client)
+    name: JS client (Node ${{ matrix.node }})
     runs-on: ubuntu-latest
     timeout-minutes: 15
+    strategy:
+      fail-fast: false
+      matrix:
+        node: ['20', '22', '24']
     defaults:
       run:
         working-directory: clients/js
@@ -52,7 +56,7 @@ jobs:
       - name: Set up Node.js
         uses: actions/setup-node@v7
         with:
-          node-version: '22'
+          node-version: ${{ matrix.node }}
           cache: npm
           cache-dependency-path: clients/js/package-lock.json
 

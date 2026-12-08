@@ -6,7 +6,7 @@ Official JavaScript & TypeScript client library for OCR Service.
 
 - **Jalan lokal di projek kamu**: `npm install` lalu langsung pakai. Tidak perlu server, tidak perlu API key, bisa offline. Engine OCR (Tesseract) dan data bahasa (`eng`, `ind`, `msa`) ikut terpasang.
 - Atau pakai **mode server** (`baseUrl` + `apiKey`) kalau kamu punya OCR Service yang di-host.
-- Node.js 18+ untuk mode lokal. Mode server juga jalan di browser, Deno, dan Bun.
+- Node.js 20.9+ untuk mode lokal (batas minimum `sharp`). Mode server juga jalan di browser, Deno, dan Bun.
 - Lengkap dengan TypeScript definitions (`.d.ts`).
 - Ekstraksi terstruktur otomatis untuk **KTP**, **MyKad Malaysia (IC)**, **Paspor (MRZ + zona visual)**, **Struk/Receipt**, dan **Landing Page** (CTAs, Pricing, Kontak, dsb).
 - Dukungan **Bulk Scan** (`scanBulk`) dengan concurrency control.
