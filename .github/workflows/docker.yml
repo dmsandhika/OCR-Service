@@ -1,15 +1,27 @@
 name: Publish Docker Image
 
-# Publishes ghcr.io/<owner>/<repo> when a version tag is pushed (for example
-# `git tag v1.3.0 && git push origin v1.3.0`). `latest` is added automatically for
-# stable semver tags. Run it by hand from the default branch to refresh `latest`.
+# Publishes ghcr.io/<owner>/<repo>. It is normally called by the Release workflow after a
+# server version bump. It can also run when a version tag is pushed by hand
+# (`git tag v1.3.0 && git push origin v1.3.0`) or manually with a version, for example to
+# retry a failed publish. `latest` is added automatically for stable (non-prerelease) versions.
 on:
   push:
     tags: ['v*.*.*']
+  workflow_call:
+    inputs:
+      version:
+        description: Version to publish, without the leading v (for example 1.3.0)
+        type: string
+        required: true
   workflow_dispatch:
+    inputs:
+      version:
+        description: Version to publish, without the leading v (for example 1.3.0). The tag v<version> must exist.
+        type: string
+        required: true
 
 concurrency:
-  group: ${{ github.workflow }}-${{ github.ref }}
+  group: docker-${{ inputs.version || github.ref_name }}
   cancel-in-progress: false
 
 jobs:
@@ -21,8 +33,23 @@ jobs:
       packages: write
 
     steps:
+      - name: Resolve version
+        id: ver
+        env:
+          INPUT_VERSION: ${{ inputs.version }}
+          REF_NAME: ${{ github.ref_name }}
+        run: |
+          version="${INPUT_VERSION:-${REF_NAME#v}}"
+          if ! printf '%s' "$version" | grep -Eq '^[0-9]+\.[0-9]+\.[0-9]+([-.][0-9A-Za-z.]+)?$'; then
+            echo "Invalid version: $version" >&2
+            exit 1
+          fi
+          echo "version=$version" >> "$GITHUB_OUTPUT"
+
       - name: Check out repository
         uses: actions/checkout@v7
+        with:
+          ref: v${{ steps.ver.outputs.version }}
 
       - name: Set up Docker Buildx
         uses: docker/setup-buildx-action@v3
@@ -40,9 +67,8 @@ jobs:
         with:
           images: ghcr.io/${{ github.repository }}
           tags: |
-            type=semver,pattern={{version}}
-            type=semver,pattern={{major}}.{{minor}}
-            type=raw,value=latest,enable={{is_default_branch}}
+            type=semver,pattern={{version}},value=v${{ steps.ver.outputs.version }}
+            type=semver,pattern={{major}}.{{minor}},value=v${{ steps.ver.outputs.version }}
 
       - name: Build and push image
         uses: docker/build-push-action@v5

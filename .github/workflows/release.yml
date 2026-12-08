@@ -1,0 +1,142 @@
+name: Release
+
+# Releases happen when a version is bumped and merged to the default branch:
+#   - package.json            -> tag v<version>, GitHub release, Docker image on ghcr.io
+#   - clients/js/package.json -> npm publish of @dmsandhika/ocr-client (+ tag and release)
+# A push that does not bump a version publishes nothing. The git tag is the marker that a
+# version was already released, so a re-run never publishes the same version twice.
+on:
+  push:
+    branches: [master]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: release
+  cancel-in-progress: false
+
+jobs:
+  verify:
+    name: Verify
+    if: github.ref == 'refs/heads/master'
+    uses: ./.github/workflows/ci.yml
+
+  plan:
+    name: Plan release
+    needs: verify
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    outputs:
+      server_version: ${{ steps.plan.outputs.server_version }}
+      release_server: ${{ steps.plan.outputs.release_server }}
+      client_version: ${{ steps.plan.outputs.client_version }}
+      publish_client: ${{ steps.plan.outputs.publish_client }}
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+          fetch-tags: true
+
+      - name: Decide what to release
+        id: plan
+        run: |
+          server_version="$(jq -r .version package.json)"
+          client_version="$(jq -r .version clients/js/package.json)"
+          client_name="$(jq -r .name clients/js/package.json)"
+
+          release_server=false
+          if [ -z "$(git tag -l "v${server_version}")" ]; then
+            release_server=true
+          fi
+
+          publish_client=false
+          if [ -z "$(git tag -l "ocr-client@${client_version}")" ] \
+            && [ -z "$(npm view "${client_name}@${client_version}" version 2>/dev/null || true)" ]; then
+            publish_client=true
+          fi
+
+          {
+            echo "server_version=${server_version}"
+            echo "release_server=${release_server}"
+            echo "client_version=${client_version}"
+            echo "publish_client=${publish_client}"
+          } >> "$GITHUB_OUTPUT"
+
+          echo "Server ${server_version}: release=${release_server}"
+          echo "JS client ${client_version}: publish=${publish_client}"
+
+  publish-client:
+    name: Publish JS client to npm
+    needs: plan
+    if: needs.plan.outputs.publish_client == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    permissions:
+      contents: write
+      id-token: write # npm provenance
+    env:
+      CLIENT_VERSION: ${{ needs.plan.outputs.client_version }}
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v7
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v7
+        with:
+          node-version: '24'
+          registry-url: https://registry.npmjs.org
+
+      - name: Install dependencies
+        working-directory: clients/js
+        run: npm ci
+
+      - name: Publish to npm
+        working-directory: clients/js
+        run: npm publish --access public --provenance
+        env:
+          NODE_AUTH_TOKEN: ${{ secrets.NPM_TOKEN }}
+
+      - name: Tag and create GitHub release
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          gh release create "ocr-client@${CLIENT_VERSION}" \
+            --target "$GITHUB_SHA" \
+            --title "@dmsandhika/ocr-client ${CLIENT_VERSION}" \
+            --notes "Published to npm: https://www.npmjs.com/package/@dmsandhika/ocr-client/v/${CLIENT_VERSION}" \
+            --latest=false
+
+  release-server:
+    name: Tag and release server
+    needs: plan
+    if: needs.plan.outputs.release_server == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: write
+    env:
+      SERVER_VERSION: ${{ needs.plan.outputs.server_version }}
+    steps:
+      - name: Create tag and GitHub release
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          gh release create "v${SERVER_VERSION}" \
+            --repo "$GITHUB_REPOSITORY" \
+            --target "$GITHUB_SHA" \
+            --title "v${SERVER_VERSION}" \
+            --generate-notes
+
+  docker:
+    name: Publish Docker image
+    needs: [plan, release-server]
+    if: needs.plan.outputs.release_server == 'true'
+    permissions:
+      contents: read
+      packages: write
+    uses: ./.github/workflows/docker.yml
+    with:
+      version: ${{ needs.plan.outputs.server_version }}

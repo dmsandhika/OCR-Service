@@ -35,16 +35,21 @@ find clients/php/src -name '*.php' -print0 | xargs -0 -n1 php -l
 docker build .                    # memastikan image bisa dibangun
 ```
 
-## Rilis Image Docker
+## Rilis
 
-Image dipublikasikan ke `ghcr.io/dmsandhika/ocr-service` secara otomatis saat tag versi di-push:
+Rilis berjalan otomatis lewat workflow **Release** setiap kali ada push ke `master`. Push yang tidak menaikkan versi tidak mempublikasikan apa pun.
 
-```bash
-git tag v1.3.0
-git push origin v1.3.0
-```
+| Yang dinaikkan | Hasilnya |
+| --- | --- |
+| `version` di `package.json` | Tag `v<versi>`, GitHub release, dan image `ghcr.io/dmsandhika/ocr-service:<versi>` (tag stabil juga mendapat `latest`). Tag `v*` ini juga yang dibaca Packagist untuk klien PHP. |
+| `version` di `clients/js/package.json` | `npm publish` untuk `@dmsandhika/ocr-client` dengan provenance, plus tag `ocr-client@<versi>` dan GitHub release. |
 
-Tag stabil (tanpa suffix seperti `-rc.1`) juga mendapat tag `latest`.
+Langkahnya: naikkan versi di PR, merge ke `master`, lalu Release memverifikasi semua tes sebelum mempublikasikan. Satu tag menjadi penanda bahwa versi itu sudah dirilis, sehingga re-run tidak mempublikasikan versi yang sama dua kali.
+
+Catatan:
+- npm bisa menahan publish di tab **Staged Packages** di npmjs.com. Workflow tetap sukses, tetapi versi baru muncul setelah kamu menyetujuinya dengan 2FA.
+- Jika build Docker gagal setelah tag dibuat, jalankan ulang lewat **Actions → Publish Docker Image → Run workflow** dengan versi yang sama.
+- Repositori membutuhkan secret `NPM_TOKEN` (granular token dengan akses publish ke scope `@dmsandhika`) dan setelan **Settings → Actions → General → Workflow permissions** yang mengizinkan workflow membuat release.
 
 ---
 
