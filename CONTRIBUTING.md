@@ -49,7 +49,7 @@ Langkahnya: naikkan versi di PR, merge ke `master`, lalu Release memverifikasi s
 Catatan:
 - npm bisa menahan publish di tab **Staged Packages** di npmjs.com. Workflow tetap sukses, tetapi versi baru muncul setelah kamu menyetujuinya dengan 2FA.
 - Jika build Docker gagal setelah tag dibuat, jalankan ulang lewat **Actions → Publish Docker Image → Run workflow** dengan versi yang sama.
-- Repositori membutuhkan secret `NPM_TOKEN` (granular token dengan akses publish ke scope `@dmsandhika`) dan setelan **Settings → Actions → General → Workflow permissions** yang mengizinkan workflow membuat release.
+- Repositori membutuhkan secret `NPM_TOKEN` (granular token dengan akses publish ke scope `@dmsandhika`) untuk mempublikasikan klien JS. Tanpa secret itu, publish klien JS gagal saat autentikasi.
 
 ---
 
