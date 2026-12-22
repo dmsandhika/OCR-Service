@@ -33,12 +33,12 @@
   "description": "Multi-platform OCR service powered by Fastify and Tesseract.js with structured parsers for KTP, Malaysian IC, passport, and receipts.",
   "dependencies": {
     "@fastify/cors": "^11.4.3",
-    "@fastify/multipart": "^10.1.9",
+    "@fastify/multipart": "^10.1.10",
     "@fastify/rate-limit": "^11.3.0",
-    "@fastify/swagger": "^9.9.6",
+    "@fastify/swagger": "^9.10.0",
     "@fastify/swagger-ui": "^6.1.5",
     "dotenv": "^18.0.10",
-    "fastify": "^5.12.8",
+    "fastify": "^5.12.10",
     "sharp": "^0.35.6",
     "tesseract.js": "^7.0.0"
   }
